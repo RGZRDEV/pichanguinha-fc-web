@@ -4,7 +4,7 @@ import { LiveTickerBar } from './components/LiveTickerBar';
 import { MatchCard } from './components/MatchCard';
 import { StandingsTable } from './components/StandingsTable';
 import { useLiveStream } from './hooks/useLiveStream';
-import { footballApi } from './services/api';
+import { API_BASE_URL, footballApi } from './services/api';
 import type { Competition, HealthStatus, Match, Standing } from './types/football';
 import './App.css';
 
@@ -86,7 +86,7 @@ export function App() {
         if (!active) return;
         setError(
           err instanceof Error
-            ? `No se pudo conectar con el backend (${err.message}). Verifica que Spring Boot esté corriendo en http://localhost:8080.`
+            ? `No se pudo conectar con el backend (${err.message}). Verifica que la API esté disponible en ${API_BASE_URL}.`
             : 'Error cargando datos.'
         );
       } finally {
