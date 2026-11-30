@@ -2,6 +2,20 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.5.1] - 2026-11-30
+
+### Added
+- **ESLint 9 (`eslint.config.js`):** configuración flat con `typescript-eslint`, `eslint-plugin-react-hooks` y `eslint-plugin-react-refresh` (`npm run lint`).
+- **Testing automatizado (`vitest.config.ts`):** Vitest + JSDOM + React Testing Library (`npm run test` / `npm run test:watch`) con suites iniciales para `liveStandings.ts`, `StandingsTable` y `MatchCenterModal`.
+- **GitHub Actions CI (`.github/workflows/ci.yml`):** verificación automática en `push` y `pull_request` sobre `develop` y `main` ejecutando `npm ci`, `lint`, `test` y `build` con permisos mínimos (`contents: read`) y cancelación de corridas obsoletas.
+- **Accesibilidad en vivo (`App.tsx` + `App.css`):** región `.sr-only` con `aria-live="polite"` para anunciar actualizaciones de marcador en tiempo real a lectores de pantalla.
+
+### Changed
+- **Seguridad HTTP en producción (`vercel.json`):** agregados headers `Content-Security-Policy` (restringido a `self`, Google Fonts, ESPN/football-data crests y API Railway), `Permissions-Policy` y `Strict-Transport-Security`.
+
+### Fixed
+- Protección defensiva sobre `Element.scrollTo` al cambiar de pestaña en `MatchCenterModal` para entornos sin implementación nativa (como JSDOM o navegadores antiguos).
+
 ## [0.5.0] - 2026-11-30
 
 ### Added
