@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MatchesSkeleton, StandingsSkeleton } from './components/DashboardSkeleton';
 import { LeagueSidebar } from './components/LeagueSidebar';
 import { LiveNowStrip } from './components/LiveNowStrip';
 import { LiveTickerBar } from './components/LiveTickerBar';
@@ -731,6 +732,7 @@ export function App() {
         totalLiveCount={totalLiveCount}
         streamState={streamState}
         apiVersion={health?.version ?? null}
+        loading={loading}
         onSelect={handleSelectCompetition}
       />
 
@@ -837,7 +839,14 @@ export function App() {
           </div>
 
           {loading ? (
-            <div className="loading-state">Cargando competiciones y marcadores desde PostgreSQL...</div>
+            <div className="dashboard-grid">
+              <section className="matches-section">
+                <MatchesSkeleton count={4} />
+              </section>
+              <div className="standings-section">
+                <StandingsSkeleton rows={10} />
+              </div>
+            </div>
           ) : (
             <div
               className={`dashboard-grid ${selectedCode === 'LIVE' ? 'single-col' : ''} ${
@@ -845,36 +854,38 @@ export function App() {
               }`}
             >
               <section className="matches-section">
-                <div className="matches-grid">
-                  {isSelectedCompLoading && visibleMatches.length === 0 ? (
-                    <p className="loading-state">
-                      Cargando partidos de {selectedCompetition?.name ?? selectedCode}...
-                    </p>
-                  ) : visibleMatches.length === 0 ? (
-                    <p className="empty-state">
-                      {selectedCode === 'LIVE'
-                        ? 'No hay partidos en vivo en este momento. Explora una liga para ver próximos encuentros o resultados.'
-                        : 'No hay partidos para mostrar con este filtro.'}
-                    </p>
-                  ) : (
-                    visibleMatches.map((match) => (
-                      <MatchCard
-                        key={match.id}
-                        match={match}
-                        isFlashing={Boolean(flashingIds[match.id])}
-                        isFocused={focusedMatchId === match.id}
-                      />
-                    ))
-                  )}
-                </div>
+                {isSelectedCompLoading && visibleMatches.length === 0 ? (
+                  <MatchesSkeleton count={4} />
+                ) : (
+                  <div className="matches-grid">
+                    {visibleMatches.length === 0 ? (
+                      <p className="empty-state">
+                        {selectedCode === 'LIVE'
+                          ? 'No hay partidos en vivo en este momento. Explora una liga para ver próximos encuentros o resultados.'
+                          : 'No hay partidos para mostrar con este filtro.'}
+                      </p>
+                    ) : (
+                      visibleMatches.map((match, idx) => (
+                        <MatchCard
+                          key={match.id}
+                          match={match}
+                          isFlashing={Boolean(flashingIds[match.id])}
+                          isFocused={focusedMatchId === match.id}
+                          eagerCrests={idx < 4}
+                        />
+                      ))
+                    )}
+                  </div>
+                )}
               </section>
 
               {selectedCode !== 'LIVE' && (
                 <div className="standings-section">
                   {isSelectedCompLoading && visibleStandings.length === 0 ? (
-                    <p className="loading-state">Cargando tabla de posiciones...</p>
+                    <StandingsSkeleton rows={10} />
                   ) : (
                     <StandingsTable
+                      key={selectedCode}
                       standings={visibleStandings}
                       competitionName={selectedCompetition?.name ?? selectedCode}
                     />

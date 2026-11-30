@@ -56,8 +56,17 @@ export interface Match {
   statistics: MatchStatistic[];
 }
 
+export type StandingZone =
+  | 'PRIMARY_QUALIFICATION'
+  | 'SECONDARY_QUALIFICATION'
+  | 'TERTIARY_QUALIFICATION'
+  | 'RELEGATION_PLAYOFF'
+  | 'RELEGATION';
+
 export interface Standing {
   position: number;
+  groupName?: string | null;
+  groupOrder?: number;
   team: Team;
   playedGames: number;
   won: number;
@@ -68,6 +77,8 @@ export interface Standing {
   goalsAgainst: number;
   goalDifference: number;
   form: string | null;
+  zoneCode?: StandingZone | null;
+  zoneLabel?: string | null;
   updatedAt: string;
 }
 
