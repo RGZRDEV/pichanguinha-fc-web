@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import type { StreamState } from '../hooks/useLiveStream';
 import { footballApi } from '../services/api';
 import type { HealthStatus } from '../types/football';
@@ -12,21 +12,34 @@ interface LiveTickerBarProps {
 export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBarProps) {
   const [devOpen, setDevOpen] = useState(false);
   const [apiKey, setApiKey] = useState('');
-  const [tickStatus, setTickStatus] = useState<string | null>(null);
+  const [tickFeedback, setTickFeedback] = useState<{
+    message: string;
+    isError: boolean;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const handleSimulateGoal = async () => {
+  const handleSimulateGoal = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     if (!apiKey.trim()) {
-      setTickStatus('Ingresa tu X-API-Key de administración.');
+      setTickFeedback({
+        message: 'Ingresa tu X-API-Key de administración.',
+        isError: true,
+      });
       return;
     }
     setBusy(true);
-    setTickStatus(null);
+    setTickFeedback(null);
     try {
       const res = await footballApi.triggerSimulatorTick(apiKey.trim(), true);
-      setTickStatus(`Guardado en DB y enviado por SSE (${res.matchesChanged} partidos actualizados)`);
+      setTickFeedback({
+        message: `Guardado en DB y enviado por SSE (${res.matchesChanged} partidos actualizados)`,
+        isError: false,
+      });
     } catch (err) {
-      setTickStatus(err instanceof Error ? err.message : 'Error al disparar simulación');
+      setTickFeedback({
+        message: err instanceof Error ? err.message : 'Error al disparar simulación',
+        isError: true,
+      });
     } finally {
       setBusy(false);
     }
@@ -37,12 +50,14 @@ export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBa
       ? 'SSE En Tiempo Real'
       : streamState === 'connecting'
       ? 'Conectando...'
+      : streamState === 'fallback'
+      ? 'Polling respaldo'
       : 'Reconectando...';
 
   return (
-    <header className="topbar">
+    <header className={`topbar ${health?.simulatedMode ? 'has-sim' : ''}`}>
       <div className="topbar-left">
-        <span className={`conn-badge ${streamState}`}>
+        <span className={`conn-badge desktop-conn-badge ${streamState}`}>
           <span className="conn-dot" />
           {stateText}
         </span>
@@ -65,13 +80,14 @@ export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBa
           <button
             type="button"
             className="dev-toggle-btn"
+            aria-expanded={devOpen}
             onClick={() => setDevOpen((prev) => !prev)}
           >
             {devOpen ? 'Cerrar panel sim' : '⚡ Simular Gol Live'}
           </button>
 
           {devOpen && (
-            <div className="dev-popover">
+            <form className="dev-popover" onSubmit={handleSimulateGoal}>
               <p className="dev-hint">
                 Dispara un gol en el backend protegido (<code>POST /api/v1/admin/simulator/tick</code>)
                 para verificar guardado en PostgreSQL + push SSE inmediato.
@@ -83,16 +99,15 @@ export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBa
                 onChange={(e) => setApiKey(e.target.value)}
                 className="dev-input"
               />
-              <button
-                type="button"
-                className="dev-action-btn"
-                onClick={handleSimulateGoal}
-                disabled={busy}
-              >
+              <button type="submit" className="dev-action-btn" disabled={busy}>
                 {busy ? 'Actualizando...' : 'Anotar gol y actualizar en vivo'}
               </button>
-              {tickStatus && <small className="dev-feedback">{tickStatus}</small>}
-            </div>
+              {tickFeedback && (
+                <small className={`dev-feedback ${tickFeedback.isError ? 'is-error' : ''}`}>
+                  {tickFeedback.message}
+                </small>
+              )}
+            </form>
           )}
         </div>
       )}

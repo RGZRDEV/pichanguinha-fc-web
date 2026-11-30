@@ -1,4 +1,5 @@
-import type { Standing } from '../types/football';
+import { useState } from 'react';
+import type { Standing, Team } from '../types/football';
 
 interface StandingsTableProps {
   standings: Standing[];
@@ -29,9 +30,9 @@ export function StandingsTable({ standings, competitionName }: StandingsTablePro
               <th>#</th>
               <th className="col-team">Equipo</th>
               <th>PJ</th>
-              <th>G</th>
-              <th>E</th>
-              <th>P</th>
+              <th className="col-wdl">G</th>
+              <th className="col-wdl">E</th>
+              <th className="col-wdl">P</th>
               <th>DG</th>
               <th>PTS</th>
               <th className="col-form">Info / Racha</th>
@@ -44,21 +45,31 @@ export function StandingsTable({ standings, competitionName }: StandingsTablePro
               return (
                 <tr key={row.team.id}>
                   <td className="pos-cell">
-                    <span className={`pos-dot ${row.position <= 4 ? 'ucl' : ''}`}>{row.position}</span>
+                    <span className={`pos-dot ${row.position <= 4 ? 'ucl' : ''}`}>
+                      {row.position}
+                    </span>
                   </td>
                   <td className="col-team">
                     <div className="standing-team">
-                      {row.team.crestUrl && (
-                        <img src={row.team.crestUrl} alt="" className="standing-crest" />
-                      )}
-                      <span>{row.team.shortName}</span>
+                      <StandingCrest key={row.team.crestUrl ?? 'none'} team={row.team} />
+                      <span className="standing-team-name" title={row.team.name}>
+                        {row.team.shortName || row.team.name}
+                      </span>
                     </div>
                   </td>
                   <td>{row.playedGames}</td>
-                  <td>{row.won}</td>
-                  <td>{row.draw}</td>
-                  <td>{row.lost}</td>
-                  <td className={row.goalDifference > 0 ? 'gd-pos' : row.goalDifference < 0 ? 'gd-neg' : ''}>
+                  <td className="col-wdl">{row.won}</td>
+                  <td className="col-wdl">{row.draw}</td>
+                  <td className="col-wdl">{row.lost}</td>
+                  <td
+                    className={
+                      row.goalDifference > 0
+                        ? 'gd-pos'
+                        : row.goalDifference < 0
+                        ? 'gd-neg'
+                        : ''
+                    }
+                  >
                     {row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}
                   </td>
                   <td className="pts-cell">{row.points}</td>
@@ -87,5 +98,27 @@ export function StandingsTable({ standings, competitionName }: StandingsTablePro
         </table>
       </div>
     </section>
+  );
+}
+
+function StandingCrest({ team }: { team: Team }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!team.crestUrl || failed) {
+    return (
+      <span className="standing-crest-fallback" aria-hidden="true">
+        {(team.tla ?? team.shortName.slice(0, 3)).toUpperCase()}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={team.crestUrl}
+      alt=""
+      className="standing-crest"
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
   );
 }

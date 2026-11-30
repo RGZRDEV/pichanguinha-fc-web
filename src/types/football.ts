@@ -73,6 +73,7 @@ export interface Standing {
 
 export interface HealthStatus {
   status: string;
+  version?: string;
   provider: string;
   simulatedMode: boolean;
   liveMatches: number;
