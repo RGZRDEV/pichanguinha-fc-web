@@ -91,7 +91,7 @@ export function MatchCard({ match, isFlashing, isFocused = false }: MatchCardPro
             awayWon ? 'is-loser' : ''
           }`}
         >
-          <TeamCrest team={match.homeTeam} fallback="HOM" />
+          <TeamCrest key={match.homeTeam.crestUrl ?? 'home-none'} team={match.homeTeam} fallback="HOM" />
           <span className="team-name" title={match.homeTeam.name}>
             {match.homeTeam.shortName || match.homeTeam.name}
           </span>
@@ -122,7 +122,7 @@ export function MatchCard({ match, isFlashing, isFocused = false }: MatchCardPro
             homeWon ? 'is-loser' : ''
           }`}
         >
-          <TeamCrest team={match.awayTeam} fallback="AWY" />
+          <TeamCrest key={match.awayTeam.crestUrl ?? 'away-none'} team={match.awayTeam} fallback="AWY" />
           <span className="team-name" title={match.awayTeam.name}>
             {match.awayTeam.shortName || match.awayTeam.name}
           </span>

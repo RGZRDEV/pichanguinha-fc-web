@@ -3,33 +3,209 @@ import type { Competition, HealthStatus, Match, Standing } from '../types/footba
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:8080/api/v1';
 
-async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      Accept: 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  });
+const DEFAULT_TIMEOUT_MS = 12_000;
 
-  if (!response.ok) {
-    throw new Error(`API error (${response.status}): ${response.statusText}`);
+interface ProblemDetailPayload {
+  title?: unknown;
+  detail?: unknown;
+  message?: unknown;
+  error?: unknown;
+  status?: unknown;
+}
+
+export class ApiError extends Error {
+  readonly status: number | null;
+  readonly title: string | null;
+  readonly detail: string | null;
+  readonly isTimeout: boolean;
+
+  constructor(
+    message: string,
+    options?: {
+      status?: number | null;
+      title?: string | null;
+      detail?: string | null;
+      isTimeout?: boolean;
+      cause?: unknown;
+    }
+  ) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = 'ApiError';
+    this.status = options?.status ?? null;
+    this.title = options?.title ?? null;
+    this.detail = options?.detail ?? null;
+    this.isTimeout = options?.isTimeout ?? false;
   }
-  return (await response.json()) as T;
+}
+
+export interface ApiRequestOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+function asNonEmptyString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+async function parseErrorResponse(response: Response): Promise<{
+  title: string | null;
+  detail: string | null;
+}> {
+  const contentType = response.headers.get('content-type') ?? '';
+  const isJsonLike =
+    contentType.includes('application/problem+json') ||
+    contentType.includes('application/json') ||
+    contentType.includes('+json');
+
+  if (isJsonLike) {
+    try {
+      const body = (await response.json()) as ProblemDetailPayload;
+      const title = asNonEmptyString(body.title) ?? asNonEmptyString(body.error);
+      const detail = asNonEmptyString(body.detail) ?? asNonEmptyString(body.message);
+      return { title, detail };
+    } catch {
+      return { title: null, detail: null };
+    }
+  }
+
+  try {
+    const text = (await response.text()).trim();
+    if (text.length > 0 && text.length <= 240 && !text.startsWith('<')) {
+      return { title: null, detail: text };
+    }
+  } catch {
+    // Ignore unreadable response body
+  }
+
+  return { title: null, detail: null };
+}
+
+function formatHttpErrorMessage(
+  status: number,
+  statusText: string,
+  title: string | null,
+  detail: string | null
+): string {
+  if (detail && title && detail.toLowerCase() !== title.toLowerCase()) {
+    return `${title} (${status}): ${detail}`;
+  }
+  if (detail) {
+    return `Error ${status}: ${detail}`;
+  }
+  if (title) {
+    return `${title} (${status})`;
+  }
+  const cleanStatusText = statusText.trim();
+  return cleanStatusText ? `Error ${status}: ${cleanStatusText}` : `Error HTTP ${status}`;
+}
+
+export function isAbortError(err: unknown): boolean {
+  return (
+    (err instanceof DOMException && err.name === 'AbortError') ||
+    (err instanceof Error && err.name === 'AbortError')
+  );
+}
+
+async function fetchJson<T>(
+  path: string,
+  init?: RequestInit & { timeoutMs?: number }
+): Promise<T> {
+  const {
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    signal: externalSignal,
+    headers,
+    ...restInit
+  } = init ?? {};
+
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onExternalAbort = () => {
+    controller.abort(externalSignal?.reason);
+  };
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason);
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timeoutId =
+    timeoutMs > 0
+      ? window.setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs)
+      : null;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      ...restInit,
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        ...(headers ?? {}),
+      },
+    });
+
+    if (!response.ok) {
+      const { title, detail } = await parseErrorResponse(response);
+      throw new ApiError(
+        formatHttpErrorMessage(response.status, response.statusText, title, detail),
+        {
+          status: response.status,
+          title,
+          detail,
+        }
+      );
+    }
+
+    return (await response.json()) as T;
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw err;
+    }
+    if (timedOut) {
+      throw new ApiError(`Tiempo de espera agotado (${Math.round(timeoutMs / 1000)}s).`, {
+        isTimeout: true,
+        cause: err,
+      });
+    }
+    if (externalSignal?.aborted || isAbortError(err)) {
+      throw err;
+    }
+    throw new ApiError(
+      err instanceof Error && err.message ? err.message : 'Error de red al consultar la API.',
+      { cause: err }
+    );
+  } finally {
+    if (timeoutId != null) {
+      window.clearTimeout(timeoutId);
+    }
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
 }
 
 export const footballApi = {
-  getHealth: () => fetchJson<HealthStatus>('/health'),
-  getCompetitions: () => fetchJson<Competition[]>('/competitions'),
-  getMatchesByCompetition: (code: string) =>
-    fetchJson<Match[]>(`/competitions/${encodeURIComponent(code)}/matches`),
-  getLiveMatches: () => fetchJson<Match[]>('/matches/live'),
-  getStandings: (code: string) =>
-    fetchJson<Standing[]>(`/competitions/${encodeURIComponent(code)}/standings`),
-  triggerSimulatorTick: (apiKey: string, forceGoal = true) =>
+  getHealth: (options?: ApiRequestOptions) =>
+    fetchJson<HealthStatus>('/health', options),
+  getCompetitions: (options?: ApiRequestOptions) =>
+    fetchJson<Competition[]>('/competitions', options),
+  getMatchesByCompetition: (code: string, options?: ApiRequestOptions) =>
+    fetchJson<Match[]>(`/competitions/${encodeURIComponent(code)}/matches`, options),
+  getLiveMatches: (options?: ApiRequestOptions) =>
+    fetchJson<Match[]>('/matches/live', options),
+  getStandings: (code: string, options?: ApiRequestOptions) =>
+    fetchJson<Standing[]>(`/competitions/${encodeURIComponent(code)}/standings`, options),
+  triggerSimulatorTick: (apiKey: string, forceGoal = true, options?: ApiRequestOptions) =>
     fetchJson<{ matchesChanged: number; standingsChanged: number }>(
       `/admin/simulator/tick?forceGoal=${forceGoal}`,
       {
+        ...options,
         method: 'POST',
         headers: {
           'X-API-Key': apiKey,

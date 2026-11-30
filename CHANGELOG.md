@@ -1,0 +1,31 @@
+# Changelog — `pichanguinha-fc-web`
+
+Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
+
+## [0.2.0] - 2026-11-30
+
+### Added
+- Barra horizontal **En vivo ahora** (`LiveNowStrip`) con salto directo y resaltado del partido seleccionado.
+- Filtros rápidos por estado (`Todos`, `En vivo`, `Próximos`, `Finalizados`) y ordenamiento dinámico (`IN_PLAY`/`PAUSED` → `SCHEDULED` → `FINISHED`).
+- Pestañas segmentadas `Partidos | Posiciones` bajo `1120px` y navegación sticky horizontal de ligas en móvil (`<= 860px`).
+- `ErrorBoundary` en el arranque de la aplicación con acciones de reintento y recarga.
+- Botón **Reintentar** en el banner de error para reintentar carga REST y reconexión SSE.
+- Indicador discreto de versión (`v0.2.0` y versión API reportada por `/api/v1/health`) en el pie del sidebar.
+
+### Changed
+- **Resiliencia SSE (`useLiveStream`):** detección de `EventSource.CLOSED`, reconexión por backoff exponencial con jitter (`2s → 30s`), fallback polling cada `20s` y resincronización REST automática al reconectar.
+- **Cliente HTTP (`api.ts`):** `AbortController` con timeout (`12s`), soporte de `signal` externo y parseo RFC 7807 `ProblemDetail` vía `ApiError`.
+- **Carga inicial (`App.tsx`):** reducida de 12+ requests secuenciales a 3 requests paralelos (`/health`, `/competitions`, `/matches/live`) con `Promise.allSettled`, carga prioritaria de liga activa y carga bajo demanda de otras ligas.
+- **UX Móvil (`MatchCard` + `App.css`):** diseño compacto de 2 filas en pantallas `<= 600px` sin truncar nombres, énfasis visual en ganador/perdedor y soporte para `POSTPONED`/`SUSPENDED`/`CANCELLED`, `fouls` y `redCards`.
+
+### Fixed
+- Eliminada la *race condition* inicial donde las respuestas REST sobrescribían eventos SSE recién recibidos.
+- Corregida la mutación de refs durante el render en `useLiveStream`.
+- Limpieza automática del banner de error al cargar correctamente otra competición y reseteo de fallback de escudos/emblemas al actualizar su URL.
+- Eliminación de overflow horizontal en móvil y limpieza segura de timers de animación/foco al desmontar.
+
+## [0.1.0] - 2026-11-28
+
+### Added
+- Dashboard inicial en tiempo real con React 19, TypeScript y Vite 6 conectado por REST y SSE al backend `pichanguinha-fc`.
+- Despliegue en Vercel con rewrites SPA y headers de seguridad básicos.

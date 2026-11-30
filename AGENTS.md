@@ -29,7 +29,9 @@ Dashboard SPA en tiempo real de marcadores de fútbol, estadísticas de partidos
 
 ## Convenciones y Reglas Obligatorias
 
-1. **Ramas Git:** Trabajar en `develop` (o ramas `feat/*`, `fix/*`, `wip/*` desde `develop`). Integrar a `main` solo tras pasar `npm run build` (y tests cuando existan).
+1. **Ramas Git y Versionado:**
+   - Trabajar en `develop` (o ramas `feat/*`, `fix/*`, `wip/*` desde `develop`). Integrar a `main` solo tras pasar `npm run build` (y tests cuando existan).
+   - **Versionado SemVer independiente del backend:** actualizar `"version"` en `package.json` / `package-lock.json` y documentar cambios en `CHANGELOG.md`. Etiquetar releases estables en `main` con tags anotados `vMAJOR.MINOR.PATCH`.
 2. **TypeScript y React 19:**
    - Mantener `tsconfig.app.json` estricto (`strict`, `noUnusedLocals`, `noUnusedParameters`).
    - Evitar mutaciones de refs durante el render; limpiar timers y conexiones `EventSource` en cleanup de `useEffect`.

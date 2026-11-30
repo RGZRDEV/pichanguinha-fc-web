@@ -5,7 +5,7 @@ import { LiveTickerBar } from './components/LiveTickerBar';
 import { MatchCard } from './components/MatchCard';
 import { StandingsTable } from './components/StandingsTable';
 import { useLiveStream } from './hooks/useLiveStream';
-import { API_BASE_URL, footballApi } from './services/api';
+import { API_BASE_URL, footballApi, isAbortError } from './services/api';
 import type { Competition, HealthStatus, Match, MatchStatus, Standing } from './types/football';
 import './App.css';
 
@@ -42,6 +42,134 @@ function sortMatchesDynamically(matches: Match[]): Match[] {
   });
 }
 
+function isNewerSync(existing: Match, incoming: Match): boolean {
+  const existingTs = Date.parse(existing.lastSyncedAt);
+  const incomingTs = Date.parse(incoming.lastSyncedAt);
+  if (Number.isNaN(existingTs) || Number.isNaN(incomingTs)) {
+    return false;
+  }
+  return existingTs > incomingTs;
+}
+
+function mergeCompetitionMatches(
+  existing: Match[] | undefined,
+  incoming: Match[],
+  requestStartedAt: number,
+  sseTimestamps: Map<number, number>
+): Match[] {
+  const mergedById = new Map<number, Match>();
+  for (const match of incoming) {
+    mergedById.set(match.id, match);
+  }
+
+  for (const prevMatch of existing ?? []) {
+    const sseAt = sseTimestamps.get(prevMatch.id) ?? 0;
+    const incomingMatch = mergedById.get(prevMatch.id);
+    if (incomingMatch) {
+      if (sseAt > requestStartedAt || isNewerSync(prevMatch, incomingMatch)) {
+        mergedById.set(prevMatch.id, prevMatch);
+      }
+    } else if (sseAt > requestStartedAt) {
+      mergedById.set(prevMatch.id, prevMatch);
+    }
+  }
+
+  return Array.from(mergedById.values());
+}
+
+function findStaleLiveCompetitions(
+  currentMap: Record<string, Match[]>,
+  liveMatches: Match[],
+  requestStartedAt: number,
+  sseTimestamps: Map<number, number>,
+  fullLoadedComps: Set<string>
+): string[] {
+  const incomingLiveIds = new Set(liveMatches.map((m) => m.id));
+  const stale: string[] = [];
+
+  for (const [compCode, list] of Object.entries(currentMap)) {
+    if (!fullLoadedComps.has(compCode)) continue;
+    const hasStaleLive = list.some((m) => {
+      if (!isLiveStatus(m.status)) return false;
+      if (incomingLiveIds.has(m.id)) return false;
+      const sseAt = sseTimestamps.get(m.id) ?? 0;
+      return sseAt <= requestStartedAt;
+    });
+    if (hasStaleLive) {
+      stale.push(compCode);
+    }
+  }
+
+  return stale;
+}
+
+function mergeLiveMatchesIntoMap(
+  prev: Record<string, Match[]>,
+  liveMatches: Match[],
+  requestStartedAt: number,
+  sseTimestamps: Map<number, number>,
+  fullLoadedComps: Set<string>
+): Record<string, Match[]> {
+  const next: Record<string, Match[]> = { ...prev };
+  const incomingLiveIds = new Set<number>();
+  const groupedIncoming = new Map<string, Match[]>();
+
+  for (const match of liveMatches) {
+    incomingLiveIds.add(match.id);
+    const bucket = groupedIncoming.get(match.competitionCode);
+    if (bucket) {
+      bucket.push(match);
+    } else {
+      groupedIncoming.set(match.competitionCode, [match]);
+    }
+  }
+
+  for (const [compCode, incomingList] of groupedIncoming.entries()) {
+    const currentList = next[compCode] ?? [];
+    const byId = new Map<number, Match>(currentList.map((m) => [m.id, m]));
+
+    for (const incomingMatch of incomingList) {
+      const existing = byId.get(incomingMatch.id);
+      const sseAt = sseTimestamps.get(incomingMatch.id) ?? 0;
+      if (existing && (sseAt > requestStartedAt || isNewerSync(existing, incomingMatch))) {
+        continue;
+      }
+      byId.set(incomingMatch.id, incomingMatch);
+    }
+
+    next[compCode] = Array.from(byId.values());
+  }
+
+  for (const [compCode, list] of Object.entries(next)) {
+    if (fullLoadedComps.has(compCode)) continue;
+    const hasStaleLive = list.some((m) => {
+      if (!isLiveStatus(m.status)) return false;
+      if (incomingLiveIds.has(m.id)) return false;
+      const sseAt = sseTimestamps.get(m.id) ?? 0;
+      return sseAt <= requestStartedAt;
+    });
+
+    if (hasStaleLive) {
+      // Competition only had live-seeded entries; prune finished/gone ones
+      next[compCode] = list.filter((m) => {
+        if (!isLiveStatus(m.status)) return true;
+        if (incomingLiveIds.has(m.id)) return true;
+        const sseAt = sseTimestamps.get(m.id) ?? 0;
+        return sseAt > requestStartedAt;
+      });
+    }
+  }
+
+  return next;
+}
+
+function getErrorMessage(reason: unknown): string {
+  if (reason instanceof Error && reason.message) {
+    return reason.message;
+  }
+  return 'Error desconocido al consultar la API';
+}
+
 export function App() {
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [competitions, setCompetitions] = useState<Competition[]>([]);
@@ -53,11 +181,42 @@ export function App() {
   const [flashingIds, setFlashingIds] = useState<Record<number, boolean>>({});
   const [focusedMatchId, setFocusedMatchId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingCompCode, setLoadingCompCode] = useState<string | null>(null);
+  const [isRetrying, setIsRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const flashTimersRef = useRef<Map<number, number>>(new Map());
   const focusTimerRef = useRef<number | null>(null);
   const pendingScrollIdRef = useRef<number | null>(null);
+
+  const sseMatchUpdatedAtRef = useRef<Map<number, number>>(new Map());
+  const sseStandingsUpdatedAtRef = useRef<Map<string, number>>(new Map());
+  const knownScoresRef = useRef<Map<number, { home: number | null; away: number | null }>>(
+    new Map()
+  );
+
+  const loadedCompsRef = useRef<Set<string>>(new Set());
+  const loadingCompsRef = useRef<Set<string>>(new Set());
+  const hasInitializedSelectionRef = useRef(false);
+  const selectedCodeRef = useRef<string>('PL');
+  const competitionsCountRef = useRef<number>(0);
+  const matchesByCompRef = useRef<Record<string, Match[]>>({});
+
+  const loadAbortRef = useRef<AbortController | null>(null);
+  const compAbortRef = useRef<AbortController | null>(null);
+  const resyncAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    selectedCodeRef.current = selectedCode;
+  }, [selectedCode]);
+
+  useEffect(() => {
+    competitionsCountRef.current = competitions.length;
+  }, [competitions.length]);
+
+  useEffect(() => {
+    matchesByCompRef.current = matchesByComp;
+  }, [matchesByComp]);
 
   useEffect(() => {
     const flashTimers = flashTimersRef.current;
@@ -67,7 +226,21 @@ export function App() {
       if (focusTimerRef.current != null) {
         window.clearTimeout(focusTimerRef.current);
       }
+      loadAbortRef.current?.abort();
+      compAbortRef.current?.abort();
+      resyncAbortRef.current?.abort();
     };
+  }, []);
+
+  const recordKnownScores = useCallback((matches: Match[], overwrite = false) => {
+    for (const match of matches) {
+      if (overwrite || !knownScoresRef.current.has(match.id)) {
+        knownScoresRef.current.set(match.id, {
+          home: match.homeScore,
+          away: match.awayScore,
+        });
+      }
+    }
   }, []);
 
   const flashMatch = useCallback((matchId: number) => {
@@ -89,22 +262,27 @@ export function App() {
 
   const handleMatchUpdate = useCallback(
     (updated: Match) => {
-      let scoreChanged = false;
+      sseMatchUpdatedAtRef.current.set(updated.id, Date.now());
+
+      const prevScore = knownScoresRef.current.get(updated.id);
+      const scoreChanged =
+        prevScore !== undefined &&
+        (prevScore.home !== updated.homeScore || prevScore.away !== updated.awayScore);
+
+      knownScoresRef.current.set(updated.id, {
+        home: updated.homeScore,
+        away: updated.awayScore,
+      });
+
       setMatchesByComp((prev) => {
         const list = prev[updated.competitionCode] ?? [];
-        const previousMatch = list.find((m) => m.id === updated.id);
-        if (
-          previousMatch &&
-          (previousMatch.homeScore !== updated.homeScore ||
-            previousMatch.awayScore !== updated.awayScore)
-        ) {
-          scoreChanged = true;
-        }
-        const nextList = previousMatch
+        const exists = list.some((m) => m.id === updated.id);
+        const nextList = exists
           ? list.map((m) => (m.id === updated.id ? updated : m))
           : [...list, updated];
         return { ...prev, [updated.competitionCode]: nextList };
       });
+
       if (scoreChanged) {
         flashMatch(updated.id);
       }
@@ -113,90 +291,357 @@ export function App() {
   );
 
   const handleStandingsUpdate = useCallback((compCode: string, table: Standing[]) => {
+    sseStandingsUpdatedAtRef.current.set(compCode, Date.now());
     setStandingsByComp((prev) => ({ ...prev, [compCode]: table }));
   }, []);
 
-  const { streamState, lastEventAt } = useLiveStream({
-    onMatchUpdate: handleMatchUpdate,
-    onStandingsUpdate: handleStandingsUpdate,
-  });
+  const loadCompetitionData = useCallback(
+    async (
+      code: string,
+      options?: { signal?: AbortSignal; showSpinner?: boolean; force?: boolean }
+    ): Promise<string[]> => {
+      if (code === 'LIVE') return [];
+      if (!options?.force && loadingCompsRef.current.has(code)) return [];
 
-  useEffect(() => {
-    let active = true;
-    async function loadInitial() {
-      setLoading(true);
-      setError(null);
+      loadingCompsRef.current.add(code);
+      if (options?.showSpinner) {
+        setLoadingCompCode(code);
+      }
+
+      const requestStartedAt = Date.now();
+      const errors: string[] = [];
+
       try {
-        const [healthData, comps] = await Promise.all([
-          footballApi.getHealth(),
-          footballApi.getCompetitions(),
+        const [matchesRes, standingsRes] = await Promise.allSettled([
+          footballApi.getMatchesByCompetition(code, { signal: options?.signal }),
+          footballApi.getStandings(code, { signal: options?.signal }),
         ]);
-        if (!active) return;
-        setHealth(healthData);
-        setCompetitions(comps);
 
-        const matchesEntries = await Promise.all(
-          comps.map(
-            async (c) => [c.code, await footballApi.getMatchesByCompetition(c.code)] as const
-          )
-        );
-        const standingsEntries = await Promise.all(
-          comps.map(async (c) => [c.code, await footballApi.getStandings(c.code)] as const)
-        );
+        if (options?.signal?.aborted) return [];
 
-        if (!active) return;
-        const matchesMap = Object.fromEntries(matchesEntries);
-        setMatchesByComp(matchesMap);
-        setStandingsByComp(Object.fromEntries(standingsEntries));
+        if (matchesRes.status === 'fulfilled') {
+          recordKnownScores(matchesRes.value);
+          setMatchesByComp((prev) => ({
+            ...prev,
+            [code]: mergeCompetitionMatches(
+              prev[code],
+              matchesRes.value,
+              requestStartedAt,
+              sseMatchUpdatedAtRef.current
+            ),
+          }));
+        } else if (!isAbortError(matchesRes.reason)) {
+          errors.push(`partidos de ${code}: ${getErrorMessage(matchesRes.reason)}`);
+        }
 
-        const hasAnyLive = Object.values(matchesMap)
-          .flat()
-          .some((m) => isLiveStatus(m.status));
+        if (standingsRes.status === 'fulfilled') {
+          setStandingsByComp((prev) => {
+            const sseAt = sseStandingsUpdatedAtRef.current.get(code) ?? 0;
+            if (sseAt > requestStartedAt) {
+              return prev;
+            }
+            return { ...prev, [code]: standingsRes.value };
+          });
+        } else if (!isAbortError(standingsRes.reason)) {
+          errors.push(`posiciones de ${code}: ${getErrorMessage(standingsRes.reason)}`);
+        }
 
-        const defaultCode = hasAnyLive
-          ? 'LIVE'
-          : comps.some((c) => c.code === 'PL')
-          ? 'PL'
-          : comps[0]?.code ?? 'LIVE';
-        setSelectedCode(defaultCode);
-      } catch (err) {
-        if (!active) return;
-        setError(
-          err instanceof Error
-            ? `No se pudo conectar con el backend (${err.message}). Verifica que la API esté disponible en ${API_BASE_URL}.`
-            : 'Error cargando datos.'
-        );
+        if (matchesRes.status === 'fulfilled' && standingsRes.status === 'fulfilled') {
+          loadedCompsRef.current.add(code);
+        }
+
+        return errors;
       } finally {
-        if (active) setLoading(false);
+        loadingCompsRef.current.delete(code);
+        if (options?.showSpinner) {
+          setLoadingCompCode((current) => (current === code ? null : current));
+        }
+      }
+    },
+    [recordKnownScores]
+  );
+
+  const resyncActiveData = useCallback(async () => {
+    resyncAbortRef.current?.abort();
+    const controller = new AbortController();
+    resyncAbortRef.current = controller;
+    const { signal } = controller;
+
+    const requestStartedAt = Date.now();
+    const activeCode = selectedCodeRef.current;
+
+    const [healthRes, liveRes, activeMatchesRes, activeStandingsRes] = await Promise.allSettled([
+      footballApi.getHealth({ signal }),
+      footballApi.getLiveMatches({ signal }),
+      activeCode !== 'LIVE'
+        ? footballApi.getMatchesByCompetition(activeCode, { signal })
+        : Promise.resolve(null),
+      activeCode !== 'LIVE'
+        ? footballApi.getStandings(activeCode, { signal })
+        : Promise.resolve(null),
+    ]);
+
+    if (signal.aborted) return;
+
+    let anySuccess = false;
+
+    if (healthRes.status === 'fulfilled') {
+      anySuccess = true;
+      setHealth(healthRes.value);
+    }
+
+    let staleLiveCompCodes: string[] = [];
+
+    if (liveRes.status === 'fulfilled') {
+      anySuccess = true;
+      recordKnownScores(liveRes.value);
+      staleLiveCompCodes = findStaleLiveCompetitions(
+        matchesByCompRef.current,
+        liveRes.value,
+        requestStartedAt,
+        sseMatchUpdatedAtRef.current,
+        loadedCompsRef.current
+      );
+      setMatchesByComp((prev) =>
+        mergeLiveMatchesIntoMap(
+          prev,
+          liveRes.value,
+          requestStartedAt,
+          sseMatchUpdatedAtRef.current,
+          loadedCompsRef.current
+        )
+      );
+    }
+
+    if (activeCode !== 'LIVE') {
+      if (activeMatchesRes.status === 'fulfilled' && activeMatchesRes.value !== null) {
+        anySuccess = true;
+        recordKnownScores(activeMatchesRes.value);
+        setMatchesByComp((prev) => ({
+          ...prev,
+          [activeCode]: mergeCompetitionMatches(
+            prev[activeCode],
+            activeMatchesRes.value!,
+            requestStartedAt,
+            sseMatchUpdatedAtRef.current
+          ),
+        }));
+      }
+
+      if (activeStandingsRes.status === 'fulfilled' && activeStandingsRes.value !== null) {
+        anySuccess = true;
+        setStandingsByComp((prev) => {
+          const sseAt = sseStandingsUpdatedAtRef.current.get(activeCode) ?? 0;
+          if (sseAt > requestStartedAt) return prev;
+          return { ...prev, [activeCode]: activeStandingsRes.value! };
+        });
+      }
+
+      if (
+        activeMatchesRes.status === 'fulfilled' &&
+        activeMatchesRes.value !== null &&
+        activeStandingsRes.status === 'fulfilled' &&
+        activeStandingsRes.value !== null
+      ) {
+        loadedCompsRef.current.add(activeCode);
       }
     }
 
-    loadInitial();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleSelectCompetition = useCallback((code: string) => {
-    setSelectedCode(code);
-    setStatusFilter('ALL');
-    setMobileTab('matches');
-  }, []);
-
-  const handleSelectLiveMatch = useCallback((match: Match) => {
-    setSelectedCode(match.competitionCode);
-    setStatusFilter('ALL');
-    setMobileTab('matches');
-    pendingScrollIdRef.current = match.id;
-    setFocusedMatchId(match.id);
-    if (focusTimerRef.current != null) {
-      window.clearTimeout(focusTimerRef.current);
+    const extraRefreshCodes = staleLiveCompCodes.filter((c) => c !== activeCode);
+    if (extraRefreshCodes.length > 0 && !signal.aborted) {
+      await Promise.allSettled(
+        extraRefreshCodes.map((code) =>
+          loadCompetitionData(code, { signal, showSpinner: false, force: true })
+        )
+      );
     }
-    focusTimerRef.current = window.setTimeout(() => {
-      setFocusedMatchId(null);
-      focusTimerRef.current = null;
-    }, 2200);
-  }, []);
+
+    if (anySuccess && competitionsCountRef.current > 0) {
+      setError(null);
+    }
+  }, [loadCompetitionData, recordKnownScores]);
+
+  const { streamState, lastEventAt, reconnectNow } = useLiveStream({
+    onMatchUpdate: handleMatchUpdate,
+    onStandingsUpdate: handleStandingsUpdate,
+    onReconnect: resyncActiveData,
+    onFallbackPoll: resyncActiveData,
+  });
+
+  const runInitialLoad = useCallback(
+    async (isManualRetry = false) => {
+      loadAbortRef.current?.abort();
+      const controller = new AbortController();
+      loadAbortRef.current = controller;
+      const { signal } = controller;
+
+      if (!isManualRetry) {
+        setLoading(true);
+      } else {
+        setIsRetrying(true);
+      }
+      setError(null);
+
+      const requestStartedAt = Date.now();
+      const partialErrors: string[] = [];
+
+      try {
+        const [healthRes, compsRes, liveRes] = await Promise.allSettled([
+          footballApi.getHealth({ signal }),
+          footballApi.getCompetitions({ signal }),
+          footballApi.getLiveMatches({ signal }),
+        ]);
+
+        if (signal.aborted) return;
+
+        if (healthRes.status === 'fulfilled') {
+          setHealth(healthRes.value);
+        } else if (!isAbortError(healthRes.reason)) {
+          partialErrors.push(`estado del servicio: ${getErrorMessage(healthRes.reason)}`);
+        }
+
+        let comps: Competition[] = [];
+        if (compsRes.status === 'fulfilled') {
+          comps = compsRes.value;
+          setCompetitions(comps);
+        } else if (!isAbortError(compsRes.reason)) {
+          partialErrors.push(`competiciones: ${getErrorMessage(compsRes.reason)}`);
+        }
+
+        let liveMatches: Match[] = [];
+        if (liveRes.status === 'fulfilled') {
+          liveMatches = liveRes.value;
+          recordKnownScores(liveMatches);
+          setMatchesByComp((prev) =>
+            mergeLiveMatchesIntoMap(
+              prev,
+              liveMatches,
+              requestStartedAt,
+              sseMatchUpdatedAtRef.current,
+              loadedCompsRef.current
+            )
+          );
+        } else if (!isAbortError(liveRes.reason)) {
+          partialErrors.push(`partidos en vivo: ${getErrorMessage(liveRes.reason)}`);
+        }
+
+        const hasCriticalFailure =
+          compsRes.status === 'rejected' &&
+          competitionsCountRef.current === 0 &&
+          liveRes.status === 'rejected';
+
+        if (hasCriticalFailure) {
+          const reasonMsg = getErrorMessage(compsRes.reason);
+          setError(
+            `No se pudo conectar con el backend (${reasonMsg}). Verifica que la API esté disponible en ${API_BASE_URL}.`
+          );
+          return;
+        }
+
+        let targetCode = selectedCodeRef.current;
+        if (!hasInitializedSelectionRef.current) {
+          targetCode =
+            liveMatches.length > 0
+              ? 'LIVE'
+              : comps.some((c) => c.code === 'PL')
+              ? 'PL'
+              : comps[0]?.code ?? 'LIVE';
+          hasInitializedSelectionRef.current = true;
+          selectedCodeRef.current = targetCode;
+          setSelectedCode(targetCode);
+        }
+
+        if (targetCode !== 'LIVE') {
+          const compErrors = await loadCompetitionData(targetCode, {
+            signal,
+            showSpinner: false,
+            force: isManualRetry,
+          });
+          partialErrors.push(...compErrors);
+        }
+
+        if (signal.aborted) return;
+
+        if (partialErrors.length > 0) {
+          setError(`Algunos datos no pudieron cargarse (${partialErrors[0]}).`);
+        } else {
+          setError(null);
+        }
+      } finally {
+        if (!signal.aborted) {
+          setLoading(false);
+          setIsRetrying(false);
+        }
+      }
+    },
+    [loadCompetitionData, recordKnownScores]
+  );
+
+  useEffect(() => {
+    void runInitialLoad(false);
+    return () => {
+      loadAbortRef.current?.abort();
+    };
+  }, [runInitialLoad]);
+
+  const handleRetry = useCallback(() => {
+    if (streamState !== 'connected') {
+      reconnectNow();
+    }
+    void runInitialLoad(true);
+  }, [reconnectNow, runInitialLoad, streamState]);
+
+  const ensureCompetitionLoaded = useCallback(
+    (code: string, showSpinner: boolean) => {
+      if (code === 'LIVE' || loadedCompsRef.current.has(code)) return;
+
+      compAbortRef.current?.abort();
+      const controller = new AbortController();
+      compAbortRef.current = controller;
+
+      void loadCompetitionData(code, {
+        signal: controller.signal,
+        showSpinner,
+      }).then((compErrors) => {
+        if (controller.signal.aborted) return;
+        if (compErrors.length > 0) {
+          setError(`No se pudieron cargar todos los datos de ${code} (${compErrors[0]}).`);
+        } else {
+          setError(null);
+        }
+      });
+    },
+    [loadCompetitionData]
+  );
+
+  const handleSelectCompetition = useCallback(
+    (code: string) => {
+      setSelectedCode(code);
+      setStatusFilter('ALL');
+      setMobileTab('matches');
+      ensureCompetitionLoaded(code, true);
+    },
+    [ensureCompetitionLoaded]
+  );
+
+  const handleSelectLiveMatch = useCallback(
+    (match: Match) => {
+      setSelectedCode(match.competitionCode);
+      setStatusFilter('ALL');
+      setMobileTab('matches');
+      ensureCompetitionLoaded(match.competitionCode, false);
+      pendingScrollIdRef.current = match.id;
+      setFocusedMatchId(match.id);
+      if (focusTimerRef.current != null) {
+        window.clearTimeout(focusTimerRef.current);
+      }
+      focusTimerRef.current = window.setTimeout(() => {
+        setFocusedMatchId(null);
+        focusTimerRef.current = null;
+      }, 2200);
+    },
+    [ensureCompetitionLoaded]
+  );
 
   useEffect(() => {
     const targetId = pendingScrollIdRef.current;
@@ -268,6 +713,7 @@ export function App() {
 
   const selectedCompetition = competitions.find((c) => c.code === selectedCode);
   const visibleStandings = selectedCode !== 'LIVE' ? standingsByComp[selectedCode] ?? [] : [];
+  const isSelectedCompLoading = loadingCompCode === selectedCode;
 
   const filterOptions: { key: StatusFilter; label: string; count: number }[] = [
     { key: 'ALL', label: 'Todos', count: filterCounts.ALL },
@@ -284,6 +730,7 @@ export function App() {
         liveCountByComp={liveCountByComp}
         totalLiveCount={totalLiveCount}
         streamState={streamState}
+        apiVersion={health?.version ?? null}
         onSelect={handleSelectCompetition}
       />
 
@@ -293,7 +740,15 @@ export function App() {
         <main className="content">
           {error && (
             <div className="error-banner" role="alert">
-              {error}
+              <span className="error-banner-text">{error}</span>
+              <button
+                type="button"
+                className="retry-btn"
+                onClick={handleRetry}
+                disabled={isRetrying}
+              >
+                {isRetrying ? 'Reintentando...' : 'Reintentar'}
+              </button>
             </div>
           )}
 
@@ -391,7 +846,11 @@ export function App() {
             >
               <section className="matches-section">
                 <div className="matches-grid">
-                  {visibleMatches.length === 0 ? (
+                  {isSelectedCompLoading && visibleMatches.length === 0 ? (
+                    <p className="loading-state">
+                      Cargando partidos de {selectedCompetition?.name ?? selectedCode}...
+                    </p>
+                  ) : visibleMatches.length === 0 ? (
                     <p className="empty-state">
                       {selectedCode === 'LIVE'
                         ? 'No hay partidos en vivo en este momento. Explora una liga para ver próximos encuentros o resultados.'
@@ -412,10 +871,14 @@ export function App() {
 
               {selectedCode !== 'LIVE' && (
                 <div className="standings-section">
-                  <StandingsTable
-                    standings={visibleStandings}
-                    competitionName={selectedCompetition?.name ?? selectedCode}
-                  />
+                  {isSelectedCompLoading && visibleStandings.length === 0 ? (
+                    <p className="loading-state">Cargando tabla de posiciones...</p>
+                  ) : (
+                    <StandingsTable
+                      standings={visibleStandings}
+                      competitionName={selectedCompetition?.name ?? selectedCode}
+                    />
+                  )}
                 </div>
               )}
             </div>

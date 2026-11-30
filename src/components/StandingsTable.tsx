@@ -51,7 +51,7 @@ export function StandingsTable({ standings, competitionName }: StandingsTablePro
                   </td>
                   <td className="col-team">
                     <div className="standing-team">
-                      <StandingCrest team={row.team} />
+                      <StandingCrest key={row.team.crestUrl ?? 'none'} team={row.team} />
                       <span className="standing-team-name" title={row.team.name}>
                         {row.team.shortName || row.team.name}
                       </span>

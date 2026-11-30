@@ -50,6 +50,8 @@ export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBa
       ? 'SSE En Tiempo Real'
       : streamState === 'connecting'
       ? 'Conectando...'
+      : streamState === 'fallback'
+      ? 'Polling respaldo'
       : 'Reconectando...';
 
   return (

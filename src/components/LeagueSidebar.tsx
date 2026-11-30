@@ -8,6 +8,7 @@ interface LeagueSidebarProps {
   liveCountByComp: Record<string, number>;
   totalLiveCount: number;
   streamState: StreamState;
+  apiVersion?: string | null;
   onSelect: (code: string) => void;
 }
 
@@ -17,6 +18,7 @@ export function LeagueSidebar({
   liveCountByComp,
   totalLiveCount,
   streamState,
+  apiVersion,
   onSelect,
 }: LeagueSidebarProps) {
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -37,6 +39,8 @@ export function LeagueSidebar({
       ? 'En vivo'
       : streamState === 'connecting'
       ? 'Conectando'
+      : streamState === 'fallback'
+      ? 'Respaldo'
       : 'Reconectando';
 
   return (
@@ -94,7 +98,7 @@ export function LeagueSidebar({
               aria-current={selectedCode === comp.code ? 'page' : undefined}
               onClick={() => onSelect(comp.code)}
             >
-              <LeagueEmblem comp={comp} />
+              <LeagueEmblem key={comp.emblemUrl ?? 'none'} comp={comp} />
               <span className="league-meta">
                 <strong>{comp.name}</strong>
                 <small>{comp.areaName}</small>
@@ -104,6 +108,14 @@ export function LeagueSidebar({
           );
         })}
       </nav>
+
+      <footer
+        className="sidebar-version"
+        title={apiVersion ? `Web v${__APP_VERSION__} · API v${apiVersion}` : `Web v${__APP_VERSION__}`}
+      >
+        <span>v{__APP_VERSION__}</span>
+        {apiVersion && <span className="sidebar-version-api">API v{apiVersion}</span>}
+      </footer>
     </aside>
   );
 }
