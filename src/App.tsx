@@ -199,6 +199,7 @@ export function App() {
   } | null>(null);
   const [flashingIds, setFlashingIds] = useState<Record<number, boolean>>({});
   const [focusedMatchId, setFocusedMatchId] = useState<number | null>(null);
+  const [liveGoalAnnouncement, setLiveGoalAnnouncement] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [loadingCompCode, setLoadingCompCode] = useState<string | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
@@ -206,6 +207,7 @@ export function App() {
 
   const flashTimersRef = useRef<Map<number, number>>(new Map());
   const focusTimerRef = useRef<number | null>(null);
+  const goalAnnounceTimerRef = useRef<number | null>(null);
   const pendingScrollIdRef = useRef<number | null>(null);
 
   const sseMatchUpdatedAtRef = useRef<Map<number, number>>(new Map());
@@ -246,6 +248,9 @@ export function App() {
       flashTimers.clear();
       if (focusTimerRef.current != null) {
         window.clearTimeout(focusTimerRef.current);
+      }
+      if (goalAnnounceTimerRef.current != null) {
+        window.clearTimeout(goalAnnounceTimerRef.current);
       }
       loadAbortRef.current?.abort();
       compAbortRef.current?.abort();
@@ -307,6 +312,21 @@ export function App() {
 
       if (scoreChanged) {
         flashMatch(updated.id);
+        if (updated.homeScore != null && updated.awayScore != null) {
+          const homeLabel = updated.homeTeam.shortName || updated.homeTeam.name;
+          const awayLabel = updated.awayTeam.shortName || updated.awayTeam.name;
+          const minuteLabel = updated.minute != null ? ` (${updated.minute}')` : '';
+          setLiveGoalAnnouncement(
+            `¡Actualización de marcador en ${updated.competitionName}! ${homeLabel} ${updated.homeScore} - ${updated.awayScore} ${awayLabel}${minuteLabel}`
+          );
+          if (goalAnnounceTimerRef.current != null) {
+            window.clearTimeout(goalAnnounceTimerRef.current);
+          }
+          goalAnnounceTimerRef.current = window.setTimeout(() => {
+            setLiveGoalAnnouncement('');
+            goalAnnounceTimerRef.current = null;
+          }, 6000);
+        }
       }
     },
     [flashMatch]
@@ -824,6 +844,10 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {liveGoalAnnouncement}
+      </div>
+
       <LeagueSidebar
         competitions={competitions}
         selectedCode={selectedCode}

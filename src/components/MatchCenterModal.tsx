@@ -94,7 +94,7 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
 
   const handleTabChange = useCallback((nextTab: CenterTab) => {
     setActiveTab(nextTab);
-    if (bodyRef.current) {
+    if (bodyRef.current && typeof bodyRef.current.scrollTo === 'function') {
       bodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
