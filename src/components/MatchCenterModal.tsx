@@ -1,0 +1,599 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { footballApi, isAbortError } from '../services/api';
+import type {
+  Match,
+  MatchDetail,
+  Standing,
+  TeamLineup,
+  TimelineEvent,
+} from '../types/football';
+import { OptimizedImage } from './OptimizedImage';
+
+interface MatchCenterModalProps {
+  match: Match;
+  standings: Standing[];
+  onClose: () => void;
+}
+
+type CenterTab = 'timeline' | 'stats' | 'lineups' | 'preview';
+
+function isUpcoming(status: Match['status']): boolean {
+  return status === 'SCHEDULED' || status === 'TIMED';
+}
+
+function eventBadgeInfo(type: TimelineEvent['type']): { icon: string; label: string; cls: string } {
+  switch (type) {
+    case 'GOAL':
+      return { icon: '⚽', label: 'Gol', cls: 'ev-goal' };
+    case 'PENALTY_GOAL':
+      return { icon: '⚽', label: 'Gol (Penal)', cls: 'ev-goal' };
+    case 'OWN_GOAL':
+      return { icon: '⚽', label: 'Autogol', cls: 'ev-own-goal' };
+    case 'YELLOW_CARD':
+      return { icon: '🟨', label: 'Amarilla', cls: 'ev-yellow' };
+    case 'SECOND_YELLOW':
+      return { icon: '🟨🟥', label: 'Doble amarilla', cls: 'ev-red' };
+    case 'RED_CARD':
+      return { icon: '🟥', label: 'Roja', cls: 'ev-red' };
+    case 'SUBSTITUTION':
+      return { icon: '⇄', label: 'Cambio', cls: 'ev-sub' };
+    case 'VAR':
+      return { icon: 'VAR', label: 'Revisión VAR', cls: 'ev-var' };
+    default:
+      return { icon: '•', label: type, cls: 'ev-neutral' };
+  }
+}
+
+function formatResultLetter(res: string): { letter: string; cls: string; label: string } {
+  const up = res.trim().toUpperCase();
+  if (up === 'W') return { letter: 'G', cls: 'form-w', label: 'Ganado' };
+  if (up === 'D') return { letter: 'E', cls: 'form-d', label: 'Empatado' };
+  if (up === 'L') return { letter: 'P', cls: 'form-l', label: 'Perdido' };
+  return { letter: '–', cls: 'form-d', label: 'Sin resultado' };
+}
+
+export function MatchCenterModal({ match, standings, onClose }: MatchCenterModalProps) {
+  const [detail, setDetail] = useState<MatchDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<CenterTab>(
+    isUpcoming(match.status) ? 'preview' : 'stats'
+  );
+  const [lineupSide, setLineupSide] = useState<'home' | 'away'>('home');
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  const loadDetails = useCallback((signal: AbortSignal) => {
+    setLoading(true);
+    setError(null);
+    void footballApi
+      .getMatchDetails(match.id, { signal })
+      .then((data) => {
+        if (signal.aborted) return;
+        setDetail(data);
+        setActiveTab((prev) => {
+          if (isUpcoming(match.status) && data.events.length === 0 && data.statCategories.length === 0) {
+            return 'preview';
+          }
+          if (prev === 'preview' && data.events.length > 0) return 'timeline';
+          if (data.statCategories.length > 0) return 'stats';
+          if (data.events.length > 0) return 'timeline';
+          if (data.lineups.length > 0) return 'lineups';
+          return 'preview';
+        });
+      })
+      .catch((err) => {
+        if (signal.aborted || isAbortError(err)) return;
+        setError(err instanceof Error ? err.message : 'No se pudo cargar el detalle del partido.');
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
+      });
+  }, [match.id, match.status]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadDetails(controller.signal);
+    return () => controller.abort();
+  }, [loadDetails, reloadNonce]);
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose]);
+
+  const homeStanding = useMemo(
+    () => standings.find((s) => s.team.id === match.homeTeam.id) ?? null,
+    [match.homeTeam.id, standings]
+  );
+  const awayStanding = useMemo(
+    () => standings.find((s) => s.team.id === match.awayTeam.id) ?? null,
+    [match.awayTeam.id, standings]
+  );
+
+  const liveMatch = match;
+  const isLive = liveMatch.status === 'IN_PLAY' || liveMatch.status === 'PAUSED';
+  const hasScore = liveMatch.homeScore != null && liveMatch.awayScore != null;
+
+  const statusText =
+    liveMatch.status === 'IN_PLAY'
+      ? liveMatch.minute != null
+        ? `${liveMatch.minute}'`
+        : 'EN VIVO'
+      : liveMatch.status === 'PAUSED'
+      ? 'DESCANSO'
+      : liveMatch.status === 'FINISHED'
+      ? 'FINAL'
+      : new Intl.DateTimeFormat('es-CL', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(liveMatch.utcDate));
+
+  const tabs: { key: CenterTab; label: string; count?: number }[] = [
+    { key: 'stats', label: 'Estadísticas' },
+    {
+      key: 'timeline',
+      label: 'Eventos',
+      count: detail?.events.filter((e) => e.type !== 'HALFTIME' && e.type !== 'FULLTIME').length,
+    },
+    { key: 'lineups', label: 'Alineaciones' },
+    { key: 'preview', label: 'Previa' },
+  ];
+
+  const homeLineup = detail?.lineups.find((l) => l.side === 'home') ?? null;
+  const awayLineup = detail?.lineups.find((l) => l.side === 'away') ?? null;
+
+  return (
+    <div
+      className="mc-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Centro del partido: ${liveMatch.homeTeam.name} vs ${liveMatch.awayTeam.name}`}
+      onClick={onClose}
+    >
+      <div className="mc-sheet" onClick={(e) => e.stopPropagation()}>
+        <header className="mc-header">
+          <div className="mc-header-top">
+            <span className="mc-comp-label">
+              {liveMatch.competitionName}
+              {liveMatch.matchday ? ` · Jornada ${liveMatch.matchday}` : ''}
+            </span>
+            <div className="mc-header-actions">
+              {isLive && (
+                <button
+                  type="button"
+                  className="mc-icon-btn"
+                  title="Actualizar estadísticas"
+                  onClick={() => setReloadNonce((n) => n + 1)}
+                >
+                  ↻
+                </button>
+              )}
+              <button
+                type="button"
+                className="mc-icon-btn"
+                aria-label="Cerrar centro del partido"
+                onClick={onClose}
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <div className="mc-scoreboard">
+            <div className="mc-team">
+              <OptimizedImage
+                key={liveMatch.homeTeam.crestUrl ?? 'mc-h'}
+                src={liveMatch.homeTeam.crestUrl}
+                alt={liveMatch.homeTeam.name}
+                size={40}
+                imgClassName="mc-crest"
+                fallbackClassName="team-fallback"
+                fallbackText={(liveMatch.homeTeam.tla ?? 'HOM').toUpperCase()}
+                eager
+              />
+              <span className="mc-team-name">
+                {liveMatch.homeTeam.shortName || liveMatch.homeTeam.name}
+              </span>
+            </div>
+
+            <div className="mc-center-score">
+              <span className={`status-badge ${isLive ? 'live' : liveMatch.status.toLowerCase()}`}>
+                {isLive && <span className="pulse-dot" />}
+                {statusText}
+              </span>
+              <div className="mc-score-digits">
+                <span>{hasScore ? liveMatch.homeScore : '–'}</span>
+                <span className="mc-score-sep">:</span>
+                <span>{hasScore ? liveMatch.awayScore : '–'}</span>
+              </div>
+              {liveMatch.halfTimeHomeScore != null && liveMatch.halfTimeAwayScore != null && (
+                <span className="mc-ht-note">
+                  MT {liveMatch.halfTimeHomeScore} - {liveMatch.halfTimeAwayScore}
+                </span>
+              )}
+            </div>
+
+            <div className="mc-team">
+              <OptimizedImage
+                key={liveMatch.awayTeam.crestUrl ?? 'mc-a'}
+                src={liveMatch.awayTeam.crestUrl}
+                alt={liveMatch.awayTeam.name}
+                size={40}
+                imgClassName="mc-crest"
+                fallbackClassName="team-fallback"
+                fallbackText={(liveMatch.awayTeam.tla ?? 'AWY').toUpperCase()}
+                eager
+              />
+              <span className="mc-team-name">
+                {liveMatch.awayTeam.shortName || liveMatch.awayTeam.name}
+              </span>
+            </div>
+          </div>
+
+          {detail?.venueInfo && (
+            <div className="mc-meta-strip">
+              {detail.venueInfo.venueName && (
+                <span className="mc-meta-pill">🏟 {detail.venueInfo.venueName}</span>
+              )}
+              {detail.venueInfo.referee && (
+                <span className="mc-meta-pill">⚖ {detail.venueInfo.referee}</span>
+              )}
+              {detail.venueInfo.attendance != null && (
+                <span className="mc-meta-pill">
+                  👥 {detail.venueInfo.attendance.toLocaleString('es-CL')}
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="mc-tabs" role="tablist" aria-label="Secciones del partido">
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.key}
+                className={`mc-tab-btn ${activeTab === tab.key ? 'active' : ''}`}
+                onClick={() => setActiveTab(tab.key)}
+              >
+                <span>{tab.label}</span>
+                {tab.count != null && tab.count > 0 && (
+                  <span className="mc-tab-badge">{tab.count}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        <div className="mc-body">
+          {loading ? (
+            <div className="mc-skeleton" role="status" aria-label="Cargando detalle del partido">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="mc-skeleton-row">
+                  <span className="sk-bar sk-w-25 skeleton-shimmer" />
+                  <span className="sk-bar sk-w-35 skeleton-shimmer" />
+                  <span className="sk-bar sk-w-25 skeleton-shimmer" />
+                </div>
+              ))}
+            </div>
+          ) : error ? (
+            <div className="error-banner" role="alert">
+              <span className="error-banner-text">{error}</span>
+              <button
+                type="button"
+                className="retry-btn"
+                onClick={() => setReloadNonce((n) => n + 1)}
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            <>
+              {activeTab === 'stats' && (
+                <div className="mc-stats-wrap">
+                  {detail && detail.statCategories.length > 0 ? (
+                    detail.statCategories.map((cat) => (
+                      <section key={cat.code} className="mc-stat-group">
+                        <h4 className="mc-section-title">{cat.label}</h4>
+                        <div className="mc-stat-list">
+                          {cat.metrics.map((metric) => (
+                            <div key={metric.key} className="stat-row">
+                              <div className="stat-labels">
+                                <span className="stat-val">{metric.homeDisplay}</span>
+                                <span className="stat-name">{metric.label}</span>
+                                <span className="stat-val">{metric.awayDisplay}</span>
+                              </div>
+                              <div className="stat-bar">
+                                <div
+                                  className="stat-bar-home"
+                                  style={{ width: `${Math.min(100, Math.max(0, metric.homePct))}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    ))
+                  ) : (
+                    <p className="empty-state">
+                      Las estadísticas detalladas estarán disponibles cuando comience el partido.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'timeline' && (
+                <div className="mc-timeline">
+                  {detail && detail.events.length > 0 ? (
+                    detail.events.map((ev, idx) => {
+                      if (ev.type === 'HALFTIME' || ev.type === 'FULLTIME') {
+                        return (
+                          <div key={idx} className="mc-timeline-divider">
+                            <span>{ev.type === 'HALFTIME' ? 'Entretiempo' : 'Final del partido'}</span>
+                          </div>
+                        );
+                      }
+                      const badge = eventBadgeInfo(ev.type);
+                      const isAway = ev.side === 'away';
+                      return (
+                        <div
+                          key={idx}
+                          className={`mc-timeline-item ${isAway ? 'is-away' : 'is-home'}`}
+                        >
+                          <span className="mc-ev-clock">{ev.clock ?? '—'}</span>
+                          <span className={`mc-ev-icon ${badge.cls}`} title={badge.label}>
+                            {badge.icon}
+                          </span>
+                          <div className="mc-ev-text">
+                            <strong>
+                              {ev.primaryPlayer ?? badge.label}
+                              {ev.type === 'PENALTY_GOAL' && ' (P)'}
+                              {ev.type === 'OWN_GOAL' && ' (AG)'}
+                            </strong>
+                            {ev.secondaryPlayer && (
+                              <small>
+                                {ev.type === 'SUBSTITUTION'
+                                  ? `Sale: ${ev.secondaryPlayer}`
+                                  : `Asist.: ${ev.secondaryPlayer}`}
+                              </small>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className="empty-state">
+                      Aún no hay eventos registrados para este partido.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'lineups' && (
+                <div className="mc-lineups">
+                  {homeLineup || awayLineup ? (
+                    <>
+                      <div className="mc-lineup-switcher" role="tablist" aria-label="Elegir equipo">
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={lineupSide === 'home'}
+                          className={`group-tab-btn ${lineupSide === 'home' ? 'active' : ''}`}
+                          onClick={() => setLineupSide('home')}
+                        >
+                          {homeLineup?.teamName ?? liveMatch.homeTeam.shortName}
+                          {homeLineup?.formation ? ` · ${homeLineup.formation}` : ''}
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={lineupSide === 'away'}
+                          className={`group-tab-btn ${lineupSide === 'away' ? 'active' : ''}`}
+                          onClick={() => setLineupSide('away')}
+                        >
+                          {awayLineup?.teamName ?? liveMatch.awayTeam.shortName}
+                          {awayLineup?.formation ? ` · ${awayLineup.formation}` : ''}
+                        </button>
+                      </div>
+
+                      <div className="mc-lineups-grid">
+                        {homeLineup && (
+                          <LineupColumn
+                            lineup={homeLineup}
+                            visibleOnMobile={lineupSide === 'home'}
+                          />
+                        )}
+                        {awayLineup && (
+                          <LineupColumn
+                            lineup={awayLineup}
+                            visibleOnMobile={lineupSide === 'away'}
+                          />
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="empty-state">
+                      Las alineaciones confirmadas suelen publicarse ~1 hora antes del inicio del partido.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'preview' && (
+                <div className="mc-preview">
+                  {(homeStanding || awayStanding) && (
+                    <section className="mc-stat-group">
+                      <h4 className="mc-section-title">Comparativa en tabla</h4>
+                      <div className="mc-compare-grid">
+                        <CompareRow
+                          label="Posición"
+                          home={homeStanding ? `#${homeStanding.position}` : '—'}
+                          away={awayStanding ? `#${awayStanding.position}` : '—'}
+                        />
+                        <CompareRow
+                          label="Puntos"
+                          home={homeStanding ? String(homeStanding.points) : '—'}
+                          away={awayStanding ? String(awayStanding.points) : '—'}
+                        />
+                        <CompareRow
+                          label="Goles a favor / PJ"
+                          home={
+                            homeStanding && homeStanding.playedGames > 0
+                              ? (homeStanding.goalsFor / homeStanding.playedGames).toFixed(2)
+                              : '—'
+                          }
+                          away={
+                            awayStanding && awayStanding.playedGames > 0
+                              ? (awayStanding.goalsFor / awayStanding.playedGames).toFixed(2)
+                              : '—'
+                          }
+                        />
+                        <CompareRow
+                          label="Goles en contra / PJ"
+                          home={
+                            homeStanding && homeStanding.playedGames > 0
+                              ? (homeStanding.goalsAgainst / homeStanding.playedGames).toFixed(2)
+                              : '—'
+                          }
+                          away={
+                            awayStanding && awayStanding.playedGames > 0
+                              ? (awayStanding.goalsAgainst / awayStanding.playedGames).toFixed(2)
+                              : '—'
+                          }
+                        />
+                      </div>
+                    </section>
+                  )}
+
+                  {detail && detail.recentForm.length > 0 ? (
+                    <div className="mc-recent-section">
+                      <p className="mc-recent-hint">
+                        Últimos 5 partidos oficiales (todas las competencias · marcador propio primero)
+                      </p>
+                      <div className="mc-recent-grid">
+                        {detail.recentForm.map((teamForm) => (
+                          <section key={teamForm.side} className="mc-stat-group">
+                            <h4 className="mc-section-title">{teamForm.teamName}</h4>
+                            <div className="mc-recent-list">
+                              {teamForm.matches.map((rm, idx) => {
+                                const badge = formatResultLetter(rm.result);
+                                return (
+                                  <div key={idx} className="mc-recent-row">
+                                    <span className={`form-pill ${badge.cls}`} title={badge.label}>
+                                      {badge.letter}
+                                    </span>
+                                    <span
+                                      className={`mc-ha-pill ${rm.home ? 'is-home' : 'is-away'}`}
+                                      title={rm.home ? 'Jugó de local' : 'Jugó de visita'}
+                                    >
+                                      {rm.home ? 'LOC' : 'VIS'}
+                                    </span>
+                                    <div className="mc-recent-opp-wrap">
+                                      <span className="mc-recent-opp">{rm.opponent}</span>
+                                      {rm.competition && (
+                                        <small className="mc-recent-comp">{rm.competition}</small>
+                                      )}
+                                    </div>
+                                    <span className="mc-recent-score">{rm.score ?? '—'}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </section>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    !homeStanding &&
+                    !awayStanding && (
+                      <p className="empty-state">
+                        No hay datos de previa disponibles para este encuentro.
+                      </p>
+                    )
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LineupColumn({
+  lineup,
+  visibleOnMobile,
+}: {
+  lineup: TeamLineup;
+  visibleOnMobile: boolean;
+}) {
+  return (
+    <section className={`mc-lineup-col ${visibleOnMobile ? 'is-mobile-active' : ''}`}>
+      <div className="mc-lineup-head">
+        <strong>{lineup.teamName}</strong>
+        {lineup.formation && <span className="mc-formation-pill">{lineup.formation}</span>}
+      </div>
+
+      <h5 className="mc-sub-heading">Titulares ({lineup.starters.length})</h5>
+      <ul className="mc-player-list">
+        {lineup.starters.map((p, idx) => (
+          <li key={`${p.name}-${idx}`} className="mc-player-row">
+            <span className="mc-jersey">{p.jersey ?? '–'}</span>
+            <span className="mc-player-name">{p.name}</span>
+            {p.position && <span className="mc-pos-tag">{p.position}</span>}
+            {p.subbedOut && (
+              <span className="mc-sub-tag out" title="Sustituido">
+                ↓
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {lineup.substitutes.length > 0 && (
+        <>
+          <h5 className="mc-sub-heading">Suplentes ({lineup.substitutes.length})</h5>
+          <ul className="mc-player-list is-subs">
+            {lineup.substitutes.map((p, idx) => (
+              <li key={`${p.name}-sub-${idx}`} className="mc-player-row">
+                <span className="mc-jersey">{p.jersey ?? '–'}</span>
+                <span className="mc-player-name">{p.name}</span>
+                {p.position && <span className="mc-pos-tag">{p.position}</span>}
+                {p.subbedIn && (
+                  <span className="mc-sub-tag in" title="Ingresó">
+                    ↑
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function CompareRow({ label, home, away }: { label: string; home: string; away: string }) {
+  return (
+    <div className="mc-compare-row">
+      <span className="stat-val">{home}</span>
+      <span className="stat-name">{label}</span>
+      <span className="stat-val">{away}</span>
+    </div>
+  );
+}
