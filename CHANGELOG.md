@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.3.0] - 2026-11-30
+
+### Added
+- Navegación multi-grupo y por conferencias en `StandingsTable`: pestañas `[ Conferencia Este | Conferencia Oeste | Todas ]` en `MLS`, `[ Zona A | Zona B | Todas ]` en `ARG` y filtro rápido con vista apilada de grupos A–H en `CLI`.
+- Destacado visual semántico de zonas de clasificación y descenso por liga (indicador lateral + badge de posición) con leyenda automática visible en la cabecera de la tabla.
+- Optimización de escudos y emblemas (`OptimizedImage` + `imageUrl.ts` + `preconnect` a `a.espncdn.com`): redimensionamiento vía ESPN CDN combiner (~85% menos peso), fallback encadenado, micro-skeleton circular y fade-in sin saltos de layout.
+- Skeletons de carga con animación *shimmer* (`MatchesSkeleton`, `StandingsSkeleton`, `SidebarLeaguesSkeleton`) para carga inicial y cambios de liga bajo demanda.
+
+### Changed
+- Columna `"Info / Racha"` unificada a **`"Racha → últ."`** con pastillas en español (`G / E / P`), orden cronológico (más reciente resaltado a la derecha con tooltip), etiqueta `"Sin datos"` cuando falta racha y ocultamiento automático de la columna en grupos sin datos.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

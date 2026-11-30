@@ -5,12 +5,16 @@
 ## Estado Actual
 
 - **Última actualización:** 2026-11-30 (desde Windows)
-- **Rama activa:** `develop` (versión `0.2.0` commiteada tras code review)
-- **Último hito:** Resiliencia P0 + ajustes de code review + versionado independiente `v0.2.0` (`package.json`, `CHANGELOG.md`, pie discreto de versión en `LeagueSidebar` vía `__APP_VERSION__` y versión API desde `/api/v1/health`).
+- **Rama activa:** `develop` (alineada con `main` en `v0.3.0`, rama `feat/standings-groups-zones` publicada en GitHub)
+- **Último hito:** Release **`v0.3.0`** — Tablas multi-conferencia/grupo (`MLS`, `ARG`, `CLI`), zonas de clasificación/descenso con leyenda superior, columna `Racha → últ.` en español (`G / E / P`), optimización de escudos vía ESPN CDN combiner (~85% menos peso) y skeletons de carga animados.
 
 ## Completado Recientemente
 
-- **Resiliencia P0 del Frontend y fix P1 de refs en `useLiveStream`:**
+- **Tablas multi-grupo, zonas, optimización de escudos y skeletons (`v0.3.0`):**
+  - `src/components/StandingsTable.tsx` + `src/types/football.ts`: pestañas por conferencia/zona/grupo, leyenda de clasificación/descenso arriba de la tabla, indicador visual por `zoneCode`, columna `Racha → últ.` (`G/E/P`, más reciente resaltado a la derecha, `"Sin datos"` si falta, ocultamiento por grupo sin datos).
+  - `src/utils/imageUrl.ts` + `src/components/OptimizedImage.tsx` + `index.html`: `preconnect` a `a.espncdn.com`, redimensionamiento a 48–64px (~5 KB vs ~36 KB), fallback encadenado y fade-in con micro-skeleton.
+  - `src/components/DashboardSkeleton.tsx` + `src/App.tsx` + `src/App.css`: `MatchesSkeleton`, `StandingsSkeleton` y `SidebarLeaguesSkeleton` con soporte `prefers-reduced-motion`.
+- **Resiliencia P0 del Frontend y fix P1 de refs en `useLiveStream` (`v0.2.0`):**
   - `src/services/api.ts`: agregado `AbortController` con timeout por defecto (`12s`) y soporte de `signal` externo en todos los endpoints; clase `ApiError` con parseo RFC 7807 `ProblemDetail` (`title`/`detail`/`message`) para no perder mensajes de error en HTTP/2.
   - `src/hooks/useLiveStream.ts`: corregida mutación de refs durante el render (movida a `useEffect`); detección de `EventSource.CLOSED` (429/400/CORS) con reconexión por backoff exponencial + jitter; fallback polling periódico (`20s`, pausado en pestañas ocultas) cuando SSE cae o no recupera tras 10s; resync automático vía `onReconnect` al volver de `reconnecting`/`fallback` → `connected`; reacción a eventos `online` y `visibilitychange`; exposición de `reconnectNow`.
   - `src/App.tsx`: eliminada *race condition* REST vs SSE mediante merge basado en timestamps SSE (`sseMatchUpdatedAtRef`/`sseStandingsUpdatedAtRef`) y `lastSyncedAt`; carga inicial reducida de 12+ requests secuenciales a 3 requests paralelos (`/health`, `/competitions`, `/matches/live`) + carga prioritaria de la liga activa y carga bajo demanda de otras ligas usando `Promise.allSettled`; limpieza de partidos en vivo obsoletos tras desconexión; detección de cambio de marcador desacoplada de updaters de `setState`; banner de error con botón **Reintentar**.
