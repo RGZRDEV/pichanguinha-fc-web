@@ -7,6 +7,7 @@ interface MatchCardProps {
   isFlashing: boolean;
   isFocused?: boolean;
   eagerCrests?: boolean;
+  onOpenDetail?: (match: Match) => void;
 }
 
 export function MatchCard({
@@ -14,6 +15,7 @@ export function MatchCard({
   isFlashing,
   isFocused = false,
   eagerCrests = false,
+  onOpenDetail,
 }: MatchCardProps) {
   const [showStats, setShowStats] = useState(false);
 
@@ -152,16 +154,29 @@ export function MatchCard({
         )}
       </div>
 
-      {hasStats && (
+      {(hasStats || onOpenDetail) && (
         <div className="match-footer">
-          <button
-            type="button"
-            className="stats-toggle"
-            aria-expanded={showStats}
-            onClick={() => setShowStats((prev) => !prev)}
-          >
-            {showStats ? 'Ocultar estadísticas ▲' : 'Ver estadísticas en vivo ▼'}
-          </button>
+          <div className="match-footer-actions">
+            {hasStats && (
+              <button
+                type="button"
+                className="stats-toggle"
+                aria-expanded={showStats}
+                onClick={() => setShowStats((prev) => !prev)}
+              >
+                {showStats ? 'Ocultar resumen ▲' : 'Resumen rápido ▼'}
+              </button>
+            )}
+            {onOpenDetail && (
+              <button
+                type="button"
+                className="match-center-btn"
+                onClick={() => onOpenDetail(match)}
+              >
+                {hasStats ? 'Centro del partido →' : 'Previa y detalle →'}
+              </button>
+            )}
+          </div>
 
           {showStats && homeStats && awayStats && (
             <div className="stats-panel">

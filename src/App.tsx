@@ -1,17 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MatchesSkeleton, StandingsSkeleton } from './components/DashboardSkeleton';
 import { LeagueSidebar } from './components/LeagueSidebar';
+import { LeagueStatsPanel } from './components/LeagueStatsPanel';
 import { LiveNowStrip } from './components/LiveNowStrip';
 import { LiveTickerBar } from './components/LiveTickerBar';
 import { MatchCard } from './components/MatchCard';
+import { MatchCenterModal } from './components/MatchCenterModal';
 import { StandingsTable } from './components/StandingsTable';
 import { useLiveStream } from './hooks/useLiveStream';
 import { API_BASE_URL, footballApi, isAbortError } from './services/api';
-import type { Competition, HealthStatus, Match, MatchStatus, Standing } from './types/football';
+import type {
+  Competition,
+  CompetitionLeaders,
+  HealthStatus,
+  Match,
+  MatchStatus,
+  Standing,
+} from './types/football';
 import './App.css';
 
 type StatusFilter = 'ALL' | 'LIVE' | 'UPCOMING' | 'FINISHED';
-type MobileTab = 'matches' | 'standings';
+type MobileTab = 'matches' | 'standings' | 'stats';
+type RightPanelTab = 'standings' | 'stats';
 
 function isLiveStatus(status: MatchStatus): boolean {
   return status === 'IN_PLAY' || status === 'PAUSED';
@@ -177,8 +187,16 @@ export function App() {
   const [selectedCode, setSelectedCode] = useState<string>('PL');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [mobileTab, setMobileTab] = useState<MobileTab>('matches');
+  const [rightPanelTab, setRightPanelTab] = useState<RightPanelTab>('standings');
   const [matchesByComp, setMatchesByComp] = useState<Record<string, Match[]>>({});
   const [standingsByComp, setStandingsByComp] = useState<Record<string, Standing[]>>({});
+  const [leadersByComp, setLeadersByComp] = useState<Record<string, CompetitionLeaders>>({});
+  const [loadingLeadersCode, setLoadingLeadersCode] = useState<string | null>(null);
+  const [leadersErrorByComp, setLeadersErrorByComp] = useState<Record<string, string | null>>({});
+  const [activeMatchCenter, setActiveMatchCenter] = useState<{
+    id: number;
+    competitionCode: string;
+  } | null>(null);
   const [flashingIds, setFlashingIds] = useState<Record<number, boolean>>({});
   const [focusedMatchId, setFocusedMatchId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -205,7 +223,9 @@ export function App() {
 
   const loadAbortRef = useRef<AbortController | null>(null);
   const compAbortRef = useRef<AbortController | null>(null);
+  const leadersAbortRef = useRef<AbortController | null>(null);
   const resyncAbortRef = useRef<AbortController | null>(null);
+  const leadersLoadedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     selectedCodeRef.current = selectedCode;
@@ -229,6 +249,7 @@ export function App() {
       }
       loadAbortRef.current?.abort();
       compAbortRef.current?.abort();
+      leadersAbortRef.current?.abort();
       resyncAbortRef.current?.abort();
     };
   }, []);
@@ -615,12 +636,82 @@ export function App() {
     [loadCompetitionData]
   );
 
+  const ensureLeadersLoaded = useCallback((code: string, force = false) => {
+    if (code === 'LIVE') return;
+    if (!force && leadersLoadedRef.current.has(code)) return;
+
+    leadersAbortRef.current?.abort();
+    const controller = new AbortController();
+    leadersAbortRef.current = controller;
+
+    setLoadingLeadersCode(code);
+    setLeadersErrorByComp((prev) => ({ ...prev, [code]: null }));
+
+    void footballApi
+      .getCompetitionLeaders(code, { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        leadersLoadedRef.current.add(code);
+        setLeadersByComp((prev) => ({ ...prev, [code]: data }));
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || isAbortError(err)) return;
+        setLeadersErrorByComp((prev) => ({
+          ...prev,
+          [code]: err instanceof Error ? err.message : 'No se pudieron cargar las estadísticas de liga.',
+        }));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadingLeadersCode((current) => (current === code ? null : current));
+        }
+      });
+  }, []);
+
   const handleSelectCompetition = useCallback(
     (code: string) => {
       setSelectedCode(code);
       setStatusFilter('ALL');
       setMobileTab('matches');
       ensureCompetitionLoaded(code, true);
+      if (rightPanelTab === 'stats' && code !== 'LIVE') {
+        ensureLeadersLoaded(code);
+      }
+    },
+    [ensureCompetitionLoaded, ensureLeadersLoaded, rightPanelTab]
+  );
+
+  const handleSwitchRightPanel = useCallback(
+    (tab: RightPanelTab) => {
+      setRightPanelTab(tab);
+      if (tab === 'stats' && selectedCode !== 'LIVE') {
+        ensureLeadersLoaded(selectedCode);
+      }
+    },
+    [ensureLeadersLoaded, selectedCode]
+  );
+
+  const handleSwitchMobileTab = useCallback(
+    (tab: MobileTab) => {
+      setMobileTab(tab);
+      if (tab === 'standings') {
+        setRightPanelTab('standings');
+      } else if (tab === 'stats') {
+        setRightPanelTab('stats');
+        if (selectedCode !== 'LIVE') {
+          ensureLeadersLoaded(selectedCode);
+        }
+      }
+    },
+    [ensureLeadersLoaded, selectedCode]
+  );
+
+  const handleOpenMatchCenter = useCallback(
+    (match: Match) => {
+      setActiveMatchCenter({ id: match.id, competitionCode: match.competitionCode });
+      if (!loadedCompsRef.current.has(match.competitionCode)) {
+        ensureCompetitionLoaded(match.competitionCode, false);
+      }
     },
     [ensureCompetitionLoaded]
   );
@@ -715,6 +806,14 @@ export function App() {
   const selectedCompetition = competitions.find((c) => c.code === selectedCode);
   const visibleStandings = selectedCode !== 'LIVE' ? standingsByComp[selectedCode] ?? [] : [];
   const isSelectedCompLoading = loadingCompCode === selectedCode;
+  const activeCenterMatch = useMemo(() => {
+    if (!activeMatchCenter) return null;
+    const compList = matchesByComp[activeMatchCenter.competitionCode] ?? [];
+    return compList.find((m) => m.id === activeMatchCenter.id) ?? null;
+  }, [activeMatchCenter, matchesByComp]);
+  const activeCenterStandings = activeMatchCenter
+    ? standingsByComp[activeMatchCenter.competitionCode] ?? []
+    : [];
 
   const filterOptions: { key: StatusFilter; label: string; count: number }[] = [
     { key: 'ALL', label: 'Todos', count: filterCounts.ALL },
@@ -790,7 +889,7 @@ export function App() {
                     role="tab"
                     aria-selected={mobileTab === 'matches'}
                     className={`view-tab-btn ${mobileTab === 'matches' ? 'active' : ''}`}
-                    onClick={() => setMobileTab('matches')}
+                    onClick={() => handleSwitchMobileTab('matches')}
                   >
                     Partidos
                     <span className="tab-count">{baseMatches.length}</span>
@@ -800,9 +899,18 @@ export function App() {
                     role="tab"
                     aria-selected={mobileTab === 'standings'}
                     className={`view-tab-btn ${mobileTab === 'standings' ? 'active' : ''}`}
-                    onClick={() => setMobileTab('standings')}
+                    onClick={() => handleSwitchMobileTab('standings')}
                   >
                     Posiciones
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mobileTab === 'stats'}
+                    className={`view-tab-btn ${mobileTab === 'stats' ? 'active' : ''}`}
+                    onClick={() => handleSwitchMobileTab('stats')}
+                  >
+                    Estadísticas
                   </button>
                 </div>
               )}
@@ -811,7 +919,7 @@ export function App() {
             {selectedCode !== 'LIVE' && !loading && baseMatches.length > 0 && (
               <div
                 className={`status-filter-bar ${
-                  mobileTab === 'standings' ? 'hide-on-mobile-standings' : ''
+                  mobileTab !== 'matches' ? 'hide-on-mobile-standings' : ''
                 }`}
                 role="group"
                 aria-label="Filtrar partidos por estado"
@@ -850,7 +958,7 @@ export function App() {
           ) : (
             <div
               className={`dashboard-grid ${selectedCode === 'LIVE' ? 'single-col' : ''} ${
-                mobileTab === 'standings' ? 'mobile-show-standings' : 'mobile-show-matches'
+                mobileTab !== 'matches' ? 'mobile-show-standings' : 'mobile-show-matches'
               }`}
             >
               <section className="matches-section">
@@ -872,6 +980,7 @@ export function App() {
                           isFlashing={Boolean(flashingIds[match.id])}
                           isFocused={focusedMatchId === match.id}
                           eagerCrests={idx < 4}
+                          onOpenDetail={handleOpenMatchCenter}
                         />
                       ))
                     )}
@@ -881,7 +990,42 @@ export function App() {
 
               {selectedCode !== 'LIVE' && (
                 <div className="standings-section">
-                  {isSelectedCompLoading && visibleStandings.length === 0 ? (
+                  <div
+                    className="desktop-right-tabs"
+                    role="tablist"
+                    aria-label="Panel de posiciones y estadísticas"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={rightPanelTab === 'standings'}
+                      className={`view-tab-btn ${rightPanelTab === 'standings' ? 'active' : ''}`}
+                      onClick={() => handleSwitchRightPanel('standings')}
+                    >
+                      Posiciones
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={rightPanelTab === 'stats'}
+                      className={`view-tab-btn ${rightPanelTab === 'stats' ? 'active' : ''}`}
+                      onClick={() => handleSwitchRightPanel('stats')}
+                    >
+                      Estadísticas
+                    </button>
+                  </div>
+
+                  {rightPanelTab === 'stats' ? (
+                    <LeagueStatsPanel
+                      key={`stats-${selectedCode}`}
+                      competitionName={selectedCompetition?.name ?? selectedCode}
+                      leaders={leadersByComp[selectedCode] ?? null}
+                      standings={visibleStandings}
+                      loading={loadingLeadersCode === selectedCode && !leadersByComp[selectedCode]}
+                      error={leadersErrorByComp[selectedCode] ?? null}
+                      onRetry={() => ensureLeadersLoaded(selectedCode, true)}
+                    />
+                  ) : isSelectedCompLoading && visibleStandings.length === 0 ? (
                     <StandingsSkeleton rows={10} />
                   ) : (
                     <StandingsTable
@@ -896,6 +1040,14 @@ export function App() {
           )}
         </main>
       </div>
+
+      {activeCenterMatch && (
+        <MatchCenterModal
+          match={activeCenterMatch}
+          standings={activeCenterStandings}
+          onClose={() => setActiveMatchCenter(null)}
+        />
+      )}
     </div>
   );
 }
