@@ -1,19 +1,20 @@
 import { useMemo, useState } from 'react';
-import type { Standing, StandingZone, Team } from '../types/football';
+import type { Match, Standing, StandingZone, Team } from '../types/football';
+import {
+  buildProjectedStandingGroups,
+  type LiveOutcome,
+  type LiveTeamMatchInfo,
+} from '../utils/liveStandings';
 import { OptimizedImage } from './OptimizedImage';
 
 interface StandingsTableProps {
   standings: Standing[];
   competitionName: string;
+  matches?: Match[];
+  onSelectLiveMatch?: (match: Match) => void;
 }
 
-interface StandingGroup {
-  name: string | null;
-  order: number;
-  rows: Standing[];
-}
-
-type FormToken = 'W' | 'D' | 'L';
+type FormToken = LiveOutcome;
 
 const ZONE_CLASS_MAP: Record<StandingZone, string> = {
   PRIMARY_QUALIFICATION: 'zone-primary',
@@ -37,6 +38,12 @@ const FORM_DISPLAY_MAP: Record<FormToken, { letter: string; label: string; cls: 
   L: { letter: 'P', label: 'Perdido', cls: 'form-l' },
 };
 
+const LIVE_OUTCOME_LABEL: Record<LiveOutcome, string> = {
+  W: 'Ganando',
+  D: 'Empatando',
+  L: 'Perdiendo',
+};
+
 function parseFormTokens(raw: string | null | undefined): FormToken[] {
   if (!raw) return [];
   const compact = raw.trim().toUpperCase().replace(/[\s,]/g, '');
@@ -54,30 +61,27 @@ function buildFormPillTitle(label: string, idx: number, total: number): string {
   return `Hace ${ago} partidos: ${label}`;
 }
 
-export function StandingsTable({ standings, competitionName }: StandingsTableProps) {
-  const groups = useMemo<StandingGroup[]>(() => {
-    if (standings.length === 0) return [];
-    const byKey = new Map<string, StandingGroup>();
+function formatLiveClock(info: LiveTeamMatchInfo): string {
+  if (info.status === 'PAUSED') return 'MT';
+  if (info.minute != null) return `${info.minute}'`;
+  return 'VIVO';
+}
 
-    for (const row of standings) {
-      const name = row.groupName?.trim() || null;
-      const order = row.groupOrder ?? 0;
-      const key = `${order}::${name ?? '__SINGLE__'}`;
-      const existing = byKey.get(key);
-      if (existing) {
-        existing.rows.push(row);
-      } else {
-        byKey.set(key, { name, order, rows: [row] });
-      }
-    }
+export function StandingsTable({
+  standings,
+  competitionName,
+  matches = [],
+  onSelectLiveMatch,
+}: StandingsTableProps) {
+  const [projectionMode, setProjectionMode] = useState<'live' | 'official'>('live');
 
-    return Array.from(byKey.values())
-      .sort((a, b) => a.order - b.order)
-      .map((group) => ({
-        ...group,
-        rows: [...group.rows].sort((a, b) => a.position - b.position),
-      }));
-  }, [standings]);
+  const { groups, activeLiveMatchesCount } = useMemo(
+    () => buildProjectedStandingGroups(standings, matches, projectionMode === 'live'),
+    [matches, projectionMode, standings]
+  );
+
+  const hasLiveMatches = activeLiveMatchesCount > 0;
+  const isLiveProjectionActive = hasLiveMatches && projectionMode === 'live';
 
   const hasMultipleGroups = groups.length > 1;
   const defaultSelection = groups.length === 2 ? groups[0]?.name ?? 'ALL' : 'ALL';
@@ -131,8 +135,46 @@ export function StandingsTable({ standings, competitionName }: StandingsTablePro
     <section className="standings-card">
       <div className="standings-header">
         <h3>Tabla · {competitionName}</h3>
-        <span className="standings-sub">Actualización automática</span>
+
+        {hasLiveMatches ? (
+          <div
+            className="standings-mode-toggle"
+            role="group"
+            aria-label="Modo de tabla de posiciones"
+          >
+            <button
+              type="button"
+              className={`standings-mode-btn ${projectionMode === 'live' ? 'active is-live' : ''}`}
+              aria-pressed={projectionMode === 'live'}
+              onClick={() => setProjectionMode('live')}
+            >
+              <span className="pulse-dot" aria-hidden="true" />
+              En vivo
+            </button>
+            <button
+              type="button"
+              className={`standings-mode-btn ${projectionMode === 'official' ? 'active' : ''}`}
+              aria-pressed={projectionMode === 'official'}
+              onClick={() => setProjectionMode('official')}
+            >
+              Oficial
+            </button>
+          </div>
+        ) : (
+          <span className="standings-sub">Actualización automática</span>
+        )}
       </div>
+
+      {isLiveProjectionActive && (
+        <div className="standings-live-banner" role="status" aria-live="polite">
+          <span className="pulse-dot" aria-hidden="true" />
+          <span>
+            Tabla en vivo ({activeLiveMatchesCount}{' '}
+            {activeLiveMatchesCount === 1 ? 'partido en curso' : 'partidos en curso'}) · Puntos y
+            puestos proyectados al instante
+          </span>
+        </div>
+      )}
 
       {hasMultipleGroups && (
         <div
@@ -164,6 +206,9 @@ export function StandingsTable({ standings, competitionName }: StandingsTablePro
                 onClick={() => setSelectedGroup(group.name)}
               >
                 {group.name}
+                {group.liveTeamCount > 0 && (
+                  <span className="group-live-dot" title="Equipos jugando ahora" aria-hidden="true" />
+                )}
               </button>
             );
           })}
@@ -231,16 +276,52 @@ export function StandingsTable({ standings, competitionName }: StandingsTablePro
                   <tbody>
                     {group.rows.map((row, rowIdx) => {
                       const tokens = parseFormTokens(row.form);
+                      const liveInfo = row.liveMatch;
                       const zoneClass = row.zoneCode ? ZONE_CLASS_MAP[row.zoneCode] : '';
+                      const liveRowClass = liveInfo ? 'is-live-row' : '';
+                      const liveOutcomeCls = liveInfo
+                        ? liveInfo.outcome === 'W'
+                          ? 'is-win'
+                          : liveInfo.outcome === 'L'
+                          ? 'is-loss'
+                          : 'is-draw'
+                        : '';
+
+                      // En tabla en vivo, reemplaza el token más antiguo para mostrar el resultado provisional al final
+                      const displayTokens =
+                        isLiveProjectionActive && liveInfo && tokens.length > 0
+                          ? tokens.slice(-4)
+                          : tokens;
+
                       return (
-                        <tr key={row.team.id} className={zoneClass}>
+                        <tr key={row.team.id} className={`${zoneClass} ${liveRowClass}`.trim()}>
                           <td className="pos-cell">
-                            <span
-                              className={`pos-dot ${zoneClass}`}
-                              title={row.zoneLabel ?? undefined}
-                            >
-                              {row.position}
-                            </span>
+                            <div className="pos-cell-inner">
+                              <span
+                                className={`pos-dot ${zoneClass}`}
+                                title={row.zoneLabel ?? undefined}
+                              >
+                                {row.position}
+                              </span>
+                              {isLiveProjectionActive && row.positionDelta !== 0 && (
+                                <span
+                                  className={`pos-delta ${row.positionDelta > 0 ? 'is-up' : 'is-down'}`}
+                                  title={
+                                    row.positionDelta > 0
+                                      ? `Sube ${row.positionDelta} ${
+                                          row.positionDelta === 1 ? 'puesto' : 'puestos'
+                                        } en vivo (oficial #${row.officialPosition})`
+                                      : `Baja ${Math.abs(row.positionDelta)} ${
+                                          Math.abs(row.positionDelta) === 1 ? 'puesto' : 'puestos'
+                                        } en vivo (oficial #${row.officialPosition})`
+                                  }
+                                >
+                                  {row.positionDelta > 0
+                                    ? `▲${row.positionDelta}`
+                                    : `▼${Math.abs(row.positionDelta)}`}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="col-team">
                             <div className="standing-team">
@@ -249,12 +330,32 @@ export function StandingsTable({ standings, competitionName }: StandingsTablePro
                                 team={row.team}
                                 eager={rowIdx < 10}
                               />
-                              <span className="standing-team-name" title={row.team.name}>
-                                {row.team.shortName || row.team.name}
-                              </span>
+                              <div className="standing-team-text">
+                                <span className="standing-team-name" title={row.team.name}>
+                                  {row.team.shortName || row.team.name}
+                                </span>
+                                {liveInfo && (
+                                  <button
+                                    type="button"
+                                    className={`standing-live-chip ${liveOutcomeCls}`}
+                                    title={`En vivo vs ${liveInfo.opponentShortName} (${liveInfo.teamScore}-${liveInfo.opponentScore}, ${formatLiveClock(liveInfo)}) · Abrir centro del partido`}
+                                    onClick={() => onSelectLiveMatch?.(liveInfo.match)}
+                                  >
+                                    <span className="standing-live-dot" aria-hidden="true" />
+                                    <span>
+                                      {liveInfo.teamScore}-{liveInfo.opponentScore}
+                                    </span>
+                                    <span className="standing-live-clock">
+                                      {formatLiveClock(liveInfo)}
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </td>
-                          <td>{row.playedGames}</td>
+                          <td className={isLiveProjectionActive && liveInfo ? 'is-live-stat' : ''}>
+                            {row.playedGames}
+                          </td>
                           <td className="col-wdl">{row.won}</td>
                           <td className="col-wdl">{row.draw}</td>
                           <td className="col-wdl">{row.lost}</td>
@@ -269,29 +370,63 @@ export function StandingsTable({ standings, competitionName }: StandingsTablePro
                           >
                             {row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}
                           </td>
-                          <td className="pts-cell">{row.points}</td>
+                          <td
+                            className={`pts-cell ${
+                              isLiveProjectionActive && liveInfo ? `is-live-pts ${liveOutcomeCls}` : ''
+                            }`.trim()}
+                            title={
+                              isLiveProjectionActive && liveInfo
+                                ? `Provisional en vivo: ${
+                                    liveInfo.pointsDelta > 0
+                                      ? `+${liveInfo.pointsDelta} pts`
+                                      : '0 pts'
+                                  } (${LIVE_OUTCOME_LABEL[liveInfo.outcome]} vs ${liveInfo.opponentShortName})`
+                                : undefined
+                            }
+                          >
+                            <span className="pts-val-wrap">
+                              <span>{row.points}</span>
+                              {isLiveProjectionActive && liveInfo && liveInfo.pointsDelta > 0 && (
+                                <span className="pts-live-delta">+{liveInfo.pointsDelta}</span>
+                              )}
+                            </span>
+                          </td>
                           {hasGroupForm && (
                             <td className="col-form">
-                              {tokens.length > 0 ? (
+                              {displayTokens.length > 0 ? (
                                 <div
                                   className="form-pills"
                                   aria-label="Últimos partidos, más reciente a la derecha"
                                 >
-                                  {tokens.map((token, idx) => {
+                                  {displayTokens.map((token, idx) => {
                                     const display = FORM_DISPLAY_MAP[token];
-                                    const isLatest = idx === tokens.length - 1;
+                                    const isLatest =
+                                      !(isLiveProjectionActive && liveInfo) &&
+                                      idx === displayTokens.length - 1;
                                     return (
                                       <span
                                         key={idx}
                                         className={`form-pill ${display.cls} ${
                                           isLatest ? 'is-latest' : ''
                                         }`}
-                                        title={buildFormPillTitle(display.label, idx, tokens.length)}
+                                        title={buildFormPillTitle(
+                                          display.label,
+                                          idx,
+                                          displayTokens.length
+                                        )}
                                       >
                                         {display.letter}
                                       </span>
                                     );
                                   })}
+                                  {isLiveProjectionActive && liveInfo && (
+                                    <span
+                                      className={`form-pill ${FORM_DISPLAY_MAP[liveInfo.outcome].cls} is-live-form`}
+                                      title={`En curso (provisional): ${LIVE_OUTCOME_LABEL[liveInfo.outcome]} ${liveInfo.teamScore}-${liveInfo.opponentScore} vs ${liveInfo.opponentShortName}`}
+                                    >
+                                      {FORM_DISPLAY_MAP[liveInfo.outcome].letter}
+                                    </span>
+                                  )}
                                 </div>
                               ) : (
                                 <span

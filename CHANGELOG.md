@@ -2,6 +2,21 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.5.0] - 2026-11-30
+
+### Added
+- **Tabla de posiciones en tiempo real (`liveStandings.ts` + `StandingsTable`):**
+  - Proyección instantánea de `PJ`, `G/E/P`, `DG`, `PTS`, reordenamiento por conferencia/grupo y actualización dinámica de colores de zona de clasificación/descenso usando los partidos `IN_PLAY` / `PAUSED` recibidos vía SSE.
+  - Selector **`En vivo | Oficial`** (activo en `En vivo` por defecto cuando hay partidos en curso) con banner de estado accesible (`aria-live="polite"`).
+  - Chips interactivos de marcador y minuto junto a cada equipo en juego (abren directamente `MatchCenterModal`), indicadores de movimiento de puesto (`▲`/`▼`), delta de puntos (`+3`/`+1`), ficha pulsante en la columna de **Racha** e indicador en pestañas de grupos/conferencias con partidos activos.
+
+### Changed
+- **UX, transiciones y scrollbar de `MatchCenterModal`:**
+  - Altura estable y consistente en desktop (`min(84vh, 760px)`) y móvil (`88vh`) para eliminar saltos bruscos al cargar datos o cambiar de pestaña.
+  - Animaciones suaves de entrada, salida (`is-closing`) y cambio de pestaña (`mcTabPanelIn`), con retorno suave al tope del scroll y respeto a `prefers-reduced-motion`.
+  - Scrollbar oscuro minimalista personalizado (`scrollbar-width: thin`, `::-webkit-scrollbar` con acento esmeralda al hover, `scrollbar-gutter: stable` y `overscroll-behavior: contain`).
+  - Gestión de foco accesible (*focus trap* con `Tab`/`Shift+Tab`, enfoque inicial al abrir y restauración del foco al cerrar).
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

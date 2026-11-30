@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { footballApi, isAbortError } from '../services/api';
 import type {
   Match,
@@ -61,6 +61,43 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
   );
   const [lineupSide, setLineupSide] = useState<'home' | 'away'>('home');
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [isClosing, setIsClosing] = useState(false);
+
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const requestClose = useCallback(() => {
+    if (isClosing) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      onClose();
+      return;
+    }
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      onClose();
+    }, 165);
+  }, [isClosing, onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current != null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleTabChange = useCallback((nextTab: CenterTab) => {
+    setActiveTab(nextTab);
+    if (bodyRef.current) {
+      bodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
 
   const loadDetails = useCallback((signal: AbortSignal) => {
     setLoading(true);
@@ -98,20 +135,43 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
+    const prevFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = 'hidden';
+
+    const focusRaf = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        requestClose();
+        return;
+      }
+      if (e.key === 'Tab' && sheetRef.current) {
+        const focusables = sheetRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
+      window.cancelAnimationFrame(focusRaf);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      prevFocused?.focus();
     };
-  }, [onClose]);
+  }, [requestClose]);
 
   const homeStanding = useMemo(
     () => standings.find((s) => s.team.id === match.homeTeam.id) ?? null,
@@ -158,13 +218,17 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
 
   return (
     <div
-      className="mc-backdrop"
+      className={`mc-backdrop ${isClosing ? 'is-closing' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={`Centro del partido: ${liveMatch.homeTeam.name} vs ${liveMatch.awayTeam.name}`}
-      onClick={onClose}
+      onClick={requestClose}
     >
-      <div className="mc-sheet" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={sheetRef}
+        className={`mc-sheet ${isClosing ? 'is-closing' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <header className="mc-header">
           <div className="mc-header-top">
             <span className="mc-comp-label">
@@ -183,10 +247,11 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
                 </button>
               )}
               <button
+                ref={closeBtnRef}
                 type="button"
                 className="mc-icon-btn"
                 aria-label="Cerrar centro del partido"
-                onClick={onClose}
+                onClick={requestClose}
               >
                 ✕
               </button>
@@ -268,7 +333,7 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
                 role="tab"
                 aria-selected={activeTab === tab.key}
                 className={`mc-tab-btn ${activeTab === tab.key ? 'active' : ''}`}
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => handleTabChange(tab.key)}
               >
                 <span>{tab.label}</span>
                 {tab.count != null && tab.count > 0 && (
@@ -279,7 +344,7 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
           </div>
         </header>
 
-        <div className="mc-body">
+        <div ref={bodyRef} className="mc-body">
           {loading ? (
             <div className="mc-skeleton" role="status" aria-label="Cargando detalle del partido">
               {Array.from({ length: 6 }).map((_, idx) => (
@@ -302,7 +367,7 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
               </button>
             </div>
           ) : (
-            <>
+            <div key={activeTab} className="mc-tab-panel" role="tabpanel">
               {activeTab === 'stats' && (
                 <div className="mc-stats-wrap">
                   {detail && detail.statCategories.length > 0 ? (
@@ -527,7 +592,7 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
                   )}
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
