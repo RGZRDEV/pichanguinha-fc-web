@@ -1031,7 +1031,9 @@ export function App() {
                     <StandingsTable
                       key={selectedCode}
                       standings={visibleStandings}
+                      matches={baseMatches}
                       competitionName={selectedCompetition?.name ?? selectedCode}
+                      onSelectLiveMatch={handleOpenMatchCenter}
                     />
                   )}
                 </div>
