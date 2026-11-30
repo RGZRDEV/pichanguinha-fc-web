@@ -5,11 +5,15 @@
 ## Estado Actual
 
 - **Última actualización:** 2026-11-30 (desde Windows)
-- **Rama activa:** `develop` (alineada con `main` en `v0.3.0`, rama `feat/standings-groups-zones` publicada en GitHub)
-- **Último hito:** Release **`v0.3.0`** — Tablas multi-conferencia/grupo (`MLS`, `ARG`, `CLI`), zonas de clasificación/descenso con leyenda superior, columna `Racha → últ.` en español (`G / E / P`), optimización de escudos vía ESPN CDN combiner (~85% menos peso) y skeletons de carga animados.
+- **Rama activa:** `develop` (alineada con `main` en `v0.4.0`, rama `feat/match-center-and-stats` publicada en GitHub)
+- **Último hito:** Release **`v0.4.0`** — Match Center completo (`MatchCenterModal`: 28 estadísticas agrupadas, cronología de eventos, alineaciones/formaciones y previa con `LOC`/`VIS`) + Estadísticas de Liga (`LeagueStatsPanel`: KPIs de liga, Top Goleadores y Top Asistidores) 100% responsive en desktop y móvil.
 
 ## Completado Recientemente
 
+- **Match Center y Estadísticas de Liga (`v0.4.0`):**
+  - `src/components/MatchCenterModal.tsx` + `src/components/MatchCard.tsx`: modal/bottom-sheet responsive con 4 pestañas (`Estadísticas`, `Eventos`, `Alineaciones`, `Previa`), ficha del partido (estadio/árbitro/asistencia) y cierre por `Esc`/backdrop.
+  - `src/components/LeagueStatsPanel.tsx` + `src/App.tsx` + `src/App.css`: navegación `Posiciones | Estadísticas` en desktop y `Partidos | Posiciones | Estadísticas` en móvil/tablet, KPIs de liga (`Mejor ataque`, `Mejor defensa`, `Mejor rendimiento PPG`) y rankings `⚽ Goleadores | 🎯 Asistidores` cargados bajo demanda.
+  - `src/types/football.ts` + `src/services/api.ts`: contratos y clientes tipados para `/matches/{id}/details` y `/competitions/{code}/leaders`.
 - **Tablas multi-grupo, zonas, optimización de escudos y skeletons (`v0.3.0`):**
   - `src/components/StandingsTable.tsx` + `src/types/football.ts`: pestañas por conferencia/zona/grupo, leyenda de clasificación/descenso arriba de la tabla, indicador visual por `zoneCode`, columna `Racha → últ.` (`G/E/P`, más reciente resaltado a la derecha, `"Sin datos"` si falta, ocultamiento por grupo sin datos).
   - `src/utils/imageUrl.ts` + `src/components/OptimizedImage.tsx` + `index.html`: `preconnect` a `a.espncdn.com`, redimensionamiento a 48–64px (~5 KB vs ~36 KB), fallback encadenado y fade-in con micro-skeleton.

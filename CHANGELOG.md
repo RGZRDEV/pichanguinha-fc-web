@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.4.0] - 2026-11-30
+
+### Added
+- **Match Center (`MatchCenterModal`):** modal en desktop y bottom-sheet en móvil accesible desde cada `MatchCard` (`Centro del partido →` / `Previa y detalle →`), sincronizado en vivo con SSE y con ficha de estadio, asistencia y árbitro.
+  - Pestaña **Estadísticas:** 4 bloques agrupados (Ataque, Pases y distribución, Defensa y portería, Disciplina) con hasta 28 métricas comparativas.
+  - Pestaña **Eventos:** cronología visual local/visita de goles (incl. penal, autogol y asistencias), tarjetas, sustituciones, VAR, entretiempo y final.
+  - Pestaña **Alineaciones:** formación táctica, titulares y suplentes con 2 columnas en desktop y selector por equipo en móvil.
+  - Pestaña **Previa:** comparativa en tabla (`Posición`, `Puntos`, `GF/PJ`, `GC/PJ`) y últimos 5 partidos oficiales con badges claros `LOC`/`VIS`, competición y marcador propio primero.
+- **Estadísticas de Liga (`LeagueStatsPanel`):** pestaña `Estadísticas` junto a `Posiciones` en desktop y `Partidos | Posiciones | Estadísticas` en móvil/tablet con carga bajo demanda, tarjetas KPI (`Mejor ataque`, `Mejor defensa`, `Mejor rendimiento PPG`) y ranking interactivo de **Goleadores** y **Asistidores**.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
