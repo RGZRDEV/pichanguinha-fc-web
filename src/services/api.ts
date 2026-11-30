@@ -1,4 +1,11 @@
-import type { Competition, HealthStatus, Match, Standing } from '../types/football';
+import type {
+  Competition,
+  CompetitionLeaders,
+  HealthStatus,
+  Match,
+  MatchDetail,
+  Standing,
+} from '../types/football';
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:8080/api/v1';
@@ -199,8 +206,12 @@ export const footballApi = {
     fetchJson<Match[]>(`/competitions/${encodeURIComponent(code)}/matches`, options),
   getLiveMatches: (options?: ApiRequestOptions) =>
     fetchJson<Match[]>('/matches/live', options),
+  getMatchDetails: (matchId: number, options?: ApiRequestOptions) =>
+    fetchJson<MatchDetail>(`/matches/${matchId}/details`, options),
   getStandings: (code: string, options?: ApiRequestOptions) =>
     fetchJson<Standing[]>(`/competitions/${encodeURIComponent(code)}/standings`, options),
+  getCompetitionLeaders: (code: string, options?: ApiRequestOptions) =>
+    fetchJson<CompetitionLeaders>(`/competitions/${encodeURIComponent(code)}/leaders`, options),
   triggerSimulatorTick: (apiKey: string, forceGoal = true, options?: ApiRequestOptions) =>
     fetchJson<{ matchesChanged: number; standingsChanged: number }>(
       `/admin/simulator/tick?forceGoal=${forceGoal}`,

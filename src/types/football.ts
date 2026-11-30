@@ -99,3 +99,104 @@ export interface LiveEventPayload {
   match: Match | null;
   standings: Standing[] | null;
 }
+
+export interface MatchVenueInfo {
+  venueName: string | null;
+  attendance: number | null;
+  referee: string | null;
+}
+
+export interface StatMetric {
+  key: string;
+  label: string;
+  homeDisplay: string;
+  awayDisplay: string;
+  homePct: number;
+}
+
+export interface StatCategory {
+  code: string;
+  label: string;
+  metrics: StatMetric[];
+}
+
+export interface TimelineEvent {
+  type:
+    | 'GOAL'
+    | 'PENALTY_GOAL'
+    | 'OWN_GOAL'
+    | 'YELLOW_CARD'
+    | 'SECOND_YELLOW'
+    | 'RED_CARD'
+    | 'SUBSTITUTION'
+    | 'VAR'
+    | 'HALFTIME'
+    | 'FULLTIME'
+    | string;
+  clock: string | null;
+  period: number | null;
+  side: 'home' | 'away' | 'neutral' | string;
+  primaryPlayer: string | null;
+  secondaryPlayer: string | null;
+  detail: string | null;
+}
+
+export interface LineupPlayer {
+  name: string;
+  jersey: string | null;
+  position: string | null;
+  formationPlace: number | null;
+  subbedIn: boolean;
+  subbedOut: boolean;
+}
+
+export interface TeamLineup {
+  side: 'home' | 'away' | string;
+  teamName: string;
+  formation: string | null;
+  starters: LineupPlayer[];
+  substitutes: LineupPlayer[];
+}
+
+export interface RecentMatchSummary {
+  opponent: string;
+  score: string | null;
+  result: string;
+  home: boolean;
+  competition?: string | null;
+}
+
+export interface TeamRecentForm {
+  side: 'home' | 'away' | string;
+  teamName: string;
+  matches: RecentMatchSummary[];
+}
+
+export interface MatchDetail {
+  match: Match;
+  venueInfo: MatchVenueInfo | null;
+  statCategories: StatCategory[];
+  events: TimelineEvent[];
+  lineups: TeamLineup[];
+  recentForm: TeamRecentForm[];
+  fetchedAt: string;
+}
+
+export interface PlayerLeader {
+  rank: number;
+  playerName: string;
+  teamName: string;
+  teamCrestUrl: string | null;
+  appearances: number;
+  goals: number;
+  assists: number;
+  value: number;
+}
+
+export interface CompetitionLeaders {
+  competitionCode: string;
+  competitionName: string;
+  topScorers: PlayerLeader[];
+  topAssists: PlayerLeader[];
+  fetchedAt: string;
+}
