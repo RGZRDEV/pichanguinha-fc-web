@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import type { Match, Team } from '../types/football';
+import { OptimizedImage } from './OptimizedImage';
 
 interface MatchCardProps {
   match: Match;
   isFlashing: boolean;
   isFocused?: boolean;
+  eagerCrests?: boolean;
 }
 
-export function MatchCard({ match, isFlashing, isFocused = false }: MatchCardProps) {
+export function MatchCard({
+  match,
+  isFlashing,
+  isFocused = false,
+  eagerCrests = false,
+}: MatchCardProps) {
   const [showStats, setShowStats] = useState(false);
 
   const isLive = match.status === 'IN_PLAY' || match.status === 'PAUSED';
@@ -91,7 +98,12 @@ export function MatchCard({ match, isFlashing, isFocused = false }: MatchCardPro
             awayWon ? 'is-loser' : ''
           }`}
         >
-          <TeamCrest key={match.homeTeam.crestUrl ?? 'home-none'} team={match.homeTeam} fallback="HOM" />
+          <TeamCrest
+            key={match.homeTeam.crestUrl ?? 'home-none'}
+            team={match.homeTeam}
+            fallback="HOM"
+            eager={eagerCrests}
+          />
           <span className="team-name" title={match.homeTeam.name}>
             {match.homeTeam.shortName || match.homeTeam.name}
           </span>
@@ -122,7 +134,12 @@ export function MatchCard({ match, isFlashing, isFocused = false }: MatchCardPro
             homeWon ? 'is-loser' : ''
           }`}
         >
-          <TeamCrest key={match.awayTeam.crestUrl ?? 'away-none'} team={match.awayTeam} fallback="AWY" />
+          <TeamCrest
+            key={match.awayTeam.crestUrl ?? 'away-none'}
+            team={match.awayTeam}
+            fallback="AWY"
+            eager={eagerCrests}
+          />
           <span className="team-name" title={match.awayTeam.name}>
             {match.awayTeam.shortName || match.awayTeam.name}
           </span>
@@ -202,25 +219,25 @@ export function MatchCard({ match, isFlashing, isFocused = false }: MatchCardPro
   );
 }
 
-function TeamCrest({ team, fallback }: { team: Team; fallback: string }) {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  if (team.crestUrl && !imgFailed) {
-    return (
-      <img
-        src={team.crestUrl}
-        alt={team.name}
-        className="team-crest"
-        loading="lazy"
-        onError={() => setImgFailed(true)}
-      />
-    );
-  }
-
+function TeamCrest({
+  team,
+  fallback,
+  eager,
+}: {
+  team: Team;
+  fallback: string;
+  eager: boolean;
+}) {
   return (
-    <span className="team-fallback" aria-hidden="true">
-      {(team.tla ?? team.shortName.slice(0, 3) ?? fallback).toUpperCase()}
-    </span>
+    <OptimizedImage
+      src={team.crestUrl}
+      alt={team.name}
+      size={28}
+      imgClassName="team-crest"
+      fallbackClassName="team-fallback"
+      fallbackText={(team.tla ?? team.shortName.slice(0, 3) ?? fallback).toUpperCase()}
+      eager={eager}
+    />
   );
 }
 

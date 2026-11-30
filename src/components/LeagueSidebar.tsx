@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { StreamState } from '../hooks/useLiveStream';
 import type { Competition } from '../types/football';
+import { SidebarLeaguesSkeleton } from './DashboardSkeleton';
+import { OptimizedImage } from './OptimizedImage';
 
 interface LeagueSidebarProps {
   competitions: Competition[];
@@ -9,6 +11,7 @@ interface LeagueSidebarProps {
   totalLiveCount: number;
   streamState: StreamState;
   apiVersion?: string | null;
+  loading?: boolean;
   onSelect: (code: string) => void;
 }
 
@@ -19,6 +22,7 @@ export function LeagueSidebar({
   totalLiveCount,
   streamState,
   apiVersion,
+  loading = false,
   onSelect,
 }: LeagueSidebarProps) {
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -85,28 +89,41 @@ export function LeagueSidebar({
 
         <div className="sidebar-section-title">Competiciones</div>
 
-        {competitions.map((comp) => {
-          const liveCount = liveCountByComp[comp.code] ?? 0;
-          return (
-            <button
-              key={comp.code}
-              ref={(el) => {
-                itemRefs.current[comp.code] = el;
-              }}
-              type="button"
-              className={`league-item ${selectedCode === comp.code ? 'active' : ''}`}
-              aria-current={selectedCode === comp.code ? 'page' : undefined}
-              onClick={() => onSelect(comp.code)}
-            >
-              <LeagueEmblem key={comp.emblemUrl ?? 'none'} comp={comp} />
-              <span className="league-meta">
-                <strong>{comp.name}</strong>
-                <small>{comp.areaName}</small>
-              </span>
-              {liveCount > 0 && <span className="live-pill">{liveCount}</span>}
-            </button>
-          );
-        })}
+        {loading && competitions.length === 0 ? (
+          <SidebarLeaguesSkeleton count={6} />
+        ) : (
+          competitions.map((comp) => {
+            const liveCount = liveCountByComp[comp.code] ?? 0;
+            return (
+              <button
+                key={comp.code}
+                ref={(el) => {
+                  itemRefs.current[comp.code] = el;
+                }}
+                type="button"
+                className={`league-item ${selectedCode === comp.code ? 'active' : ''}`}
+                aria-current={selectedCode === comp.code ? 'page' : undefined}
+                onClick={() => onSelect(comp.code)}
+              >
+                <OptimizedImage
+                  key={comp.emblemUrl ?? 'none'}
+                  src={comp.emblemUrl}
+                  alt=""
+                  size={26}
+                  imgClassName="league-crest"
+                  fallbackClassName="league-icon"
+                  fallbackText={comp.code}
+                  eager
+                />
+                <span className="league-meta">
+                  <strong>{comp.name}</strong>
+                  <small>{comp.areaName}</small>
+                </span>
+                {liveCount > 0 && <span className="live-pill">{liveCount}</span>}
+              </button>
+            );
+          })
+        )}
       </nav>
 
       <footer
@@ -117,27 +134,5 @@ export function LeagueSidebar({
         {apiVersion && <span className="sidebar-version-api">API v{apiVersion}</span>}
       </footer>
     </aside>
-  );
-}
-
-function LeagueEmblem({ comp }: { comp: Competition }) {
-  const [failed, setFailed] = useState(false);
-
-  if (comp.emblemUrl && !failed) {
-    return (
-      <img
-        src={comp.emblemUrl}
-        alt=""
-        className="league-crest"
-        loading="lazy"
-        onError={() => setFailed(true)}
-      />
-    );
-  }
-
-  return (
-    <span className="league-icon" aria-hidden="true">
-      {comp.code}
-    </span>
   );
 }
