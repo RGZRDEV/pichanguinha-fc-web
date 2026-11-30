@@ -5,14 +5,18 @@
 ## Estado Actual
 
 - **Última actualización:** 2026-11-29 (desde macOS)
-- **Rama activa:** `develop` (alineada con `main`)
-- **Último hito:** Análisis técnico exhaustivo completado y configuración inicial de portabilidad macOS ↔ Windows (`AGENTS.md`, skill `session-handoff`, `.gitattributes` y `.editorconfig`).
+- **Rama activa:** `develop` (con mejoras de UX móvil y navegación dinámica en curso / listas para commit)
+- **Último hito:** Rediseño responsive móvil y navegación dinámica en vivo (`MatchCard` en 2 filas sin cortes, navegación sticky horizontal de ligas, barra `LiveNowStrip`, ordenamiento dinámico, filtros de estado y pestañas `Partidos | Posiciones` en móvil).
 
 ## Completado Recientemente
 
-- Sincronización local de la rama `develop` desde `origin/develop`.
-- Auditoría completa de componentes React, ciclo de vida SSE (`src/hooks/useLiveStream.ts`), cliente REST (`src/services/api.ts`), contrato con `pichanguinha-fc`, accesibilidad y despliegue en Vercel.
-- Configuración de portabilidad multiplataforma y memoria persistente de sesiones para Warp + `agy`.
+- **UX Móvil y Navegación Dinámica en Vivo:**
+  - `src/components/MatchCard.tsx` + `src/App.css`: layout de 2 filas estilo FotMob/SofaScore en pantallas `<= 600px` para mostrar nombres completos de equipos sin cortes; corrección de overflow horizontal en móvil (`flex-direction: column` en `.app-shell` bajo `860px`, `minmax(0, 1fr)` en grids, `overflow-x: clip` y `env(safe-area-inset-*)`); énfasis visual en ganador/perdedor en partidos finalizados; soporte para `POSTPONED`/`SUSPENDED`/`CANCELLED`; `fouls` y `redCards` en estadísticas; fallback `onError` en escudos.
+  - `src/components/LeagueSidebar.tsx`: en móvil (`<= 860px`) se transforma en cabecera sticky compacta con estado de conexión y rail horizontal deslizable de ligas con centrado automático del pill activo.
+  - `src/components/LiveNowStrip.tsx` + `src/App.tsx`: barra horizontal "En vivo ahora" con salto directo y foco al partido; arranque automático en `En Vivo` cuando existen partidos activos; ordenamiento dinámico (`IN_PLAY`/`PAUSED` → `SCHEDULED` → `FINISHED`); filtros rápidos (`Todos`, `En vivo`, `Próximos`, `Finalizados`); pestañas segmentadas `Partidos | Posiciones` bajo `1120px`; `.goal-flash` solo al cambiar marcador y limpieza de timers al desmontar.
+  - `src/components/LiveTickerBar.tsx` + `src/components/StandingsTable.tsx`: formulario `<form>` y estilos de error/éxito en simulador; fallback de escudos y columnas compactas en móvil para la tabla de posiciones.
+  - Verificado con `npm run build` (`tsc -b && vite build`) en verde.
+- Auditoría completa y configuración de portabilidad multiplataforma (`AGENTS.md`, skill `session-handoff`, `.gitattributes`, `.editorconfig`).
 
 ## Pendientes Priorizados (Backlog Técnico)
 
@@ -26,11 +30,8 @@
    - Agregar `ErrorBoundary` en `src/main.tsx`.
 
 ### P1 — Altos (Corrección Funcional y UI)
-- Disparar `.goal-flash` solo cuando cambie el marcador (`homeScore`/`awayScore`) y limpiar timeouts de `flashMatch` al desmontar (`src/App.tsx`).
-- Manejar estados `POSTPONED`, `SUSPENDED` y `CANCELLED` en `src/components/MatchCard.tsx`.
-- Mostrar `fouls` y `redCards` en las estadísticas desplegables y añadir fallback `onError` para escudos rotos.
 - Corregir mutación de refs durante el render en `src/hooks/useLiveStream.ts` (mover a `useEffect`).
-- Diferenciar estilos de error vs éxito en `.dev-feedback` y envolver el simulador en `<form>` en `src/components/LiveTickerBar.tsx`.
+- *(Completados en la iteración de UX móvil: `.goal-flash` por cambio de marcador + cleanup de timers, estados `POSTPONED`/`SUSPENDED`/`CANCELLED`, `fouls`/`redCards`, fallback `onError` de escudos, `<form>` y feedback de error en `LiveTickerBar`.)*
 
 ### P2 — Calidad, Accesibilidad y Seguridad
 - Configurar ESLint (`typescript-eslint`, `eslint-plugin-react-hooks`), Vitest + React Testing Library y GitHub Actions CI.
@@ -44,5 +45,6 @@
 
 ## Próximo Paso Exacto al Retomar (en Windows o macOS)
 
-1. Verificar en Windows que `git pull` trae `develop` limpio y ejecutar `npm ci && npm run build`.
-2. Comenzar la ronda de **Resiliencia P0 del Frontend** (SSE reconexión/resync + eliminar *race condition* de arranque + `Promise.allSettled` y parseo RFC 7807).
+1. En Windows: `git checkout develop && git pull origin develop` y `npm ci && npm run build` (en `pichanguinha-fc-web`), más `docker compose up -d` y `.\gradlew.bat bootRun` (en `pichanguinha-fc`).
+2. Validar visualmente el ajuste responsive en móvil (360px–440px / iPhone 16 Pro Max) y afinar detalles si hiciera falta.
+3. Comenzar la ronda de **Resiliencia P0 del Frontend** (SSE reconexión/resync + eliminar *race condition* de arranque + `Promise.allSettled` y parseo RFC 7807).

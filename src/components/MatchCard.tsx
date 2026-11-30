@@ -1,15 +1,24 @@
 import { useState } from 'react';
-import type { Match } from '../types/football';
+import type { Match, Team } from '../types/football';
 
 interface MatchCardProps {
   match: Match;
   isFlashing: boolean;
+  isFocused?: boolean;
 }
 
-export function MatchCard({ match, isFlashing }: MatchCardProps) {
+export function MatchCard({ match, isFlashing, isFocused = false }: MatchCardProps) {
   const [showStats, setShowStats] = useState(false);
 
   const isLive = match.status === 'IN_PLAY' || match.status === 'PAUSED';
+  const isFinished = match.status === 'FINISHED';
+  const hasScore = match.homeScore != null && match.awayScore != null;
+  const hasHalfTime =
+    hasScore && match.halfTimeHomeScore != null && match.halfTimeAwayScore != null;
+
+  const homeWon = isFinished && hasScore && (match.homeScore ?? 0) > (match.awayScore ?? 0);
+  const awayWon = isFinished && hasScore && (match.awayScore ?? 0) > (match.homeScore ?? 0);
+
   const homeStats = match.statistics.find((s) => s.teamId === match.homeTeam.id);
   const awayStats = match.statistics.find((s) => s.teamId === match.awayTeam.id);
   const hasStats = Boolean(homeStats && awayStats);
@@ -28,62 +37,102 @@ export function MatchCard({ match, isFlashing }: MatchCardProps) {
   };
 
   const statusLabel = () => {
-    if (match.status === 'IN_PLAY') {
-      return match.minute != null ? `${match.minute}'` : 'EN VIVO';
+    switch (match.status) {
+      case 'IN_PLAY':
+        return match.minute != null ? `${match.minute}'` : 'EN VIVO';
+      case 'PAUSED':
+        return 'DESCANSO';
+      case 'FINISHED':
+        return 'FINAL';
+      case 'POSTPONED':
+        return 'POSPUESTO';
+      case 'SUSPENDED':
+        return 'SUSPENDIDO';
+      case 'CANCELLED':
+        return 'CANCELADO';
+      default:
+        return formatKickoff(match.utcDate);
     }
-    if (match.status === 'PAUSED') return 'DESCANSO';
-    if (match.status === 'FINISHED') return 'FINAL';
-    return formatKickoff(match.utcDate);
+  };
+
+  const statusTone = () => {
+    if (isLive) return 'live';
+    if (
+      match.status === 'POSTPONED' ||
+      match.status === 'SUSPENDED' ||
+      match.status === 'CANCELLED'
+    ) {
+      return 'disrupted';
+    }
+    return match.status.toLowerCase();
   };
 
   return (
-    <article className={`match-card ${isLive ? 'is-live' : ''} ${isFlashing ? 'goal-flash' : ''}`}>
+    <article
+      id={`match-${match.id}`}
+      className={`match-card ${isLive ? 'is-live' : ''} ${isFlashing ? 'goal-flash' : ''} ${
+        isFocused ? 'is-focused' : ''
+      }`}
+    >
       <div className="match-header">
         <span className="match-league">
           {match.competitionName}
           {match.matchday ? ` · J${match.matchday}` : ''}
         </span>
-        <span className={`status-badge ${isLive ? 'live' : match.status.toLowerCase()}`}>
+        <span className={`status-badge ${statusTone()}`}>
           {isLive && <span className="pulse-dot" />}
           {statusLabel()}
         </span>
       </div>
 
-      <div className="match-scoreboard">
-        <div className="team-col home">
-          <span className="team-name">{match.homeTeam.shortName}</span>
-          {match.homeTeam.crestUrl ? (
-            <img src={match.homeTeam.crestUrl} alt={match.homeTeam.name} className="team-crest" />
-          ) : (
-            <span className="team-fallback">{match.homeTeam.tla ?? 'HOM'}</span>
-          )}
+      <div className={`match-scoreboard ${hasScore ? 'has-score' : 'no-score'}`}>
+        <div
+          className={`team-row home ${homeWon ? 'is-winner' : ''} ${
+            awayWon ? 'is-loser' : ''
+          }`}
+        >
+          <TeamCrest team={match.homeTeam} fallback="HOM" />
+          <span className="team-name" title={match.homeTeam.name}>
+            {match.homeTeam.shortName || match.homeTeam.name}
+          </span>
         </div>
 
-        <div className="score-col">
-          {match.homeScore != null && match.awayScore != null ? (
-            <>
-              <span className="score-digits">
-                {match.homeScore} <span className="score-sep">-</span> {match.awayScore}
-              </span>
-              {match.halfTimeHomeScore != null && match.halfTimeAwayScore != null && (
-                <span className="ht-score">
-                  MT {match.halfTimeHomeScore}-{match.halfTimeAwayScore}
-                </span>
-              )}
-            </>
-          ) : (
-            <span className="score-vs">VS</span>
-          )}
+        <span
+          className={`score-digit home-score ${homeWon ? 'is-winner' : ''} ${
+            awayWon ? 'is-loser' : ''
+          }`}
+        >
+          {hasScore ? match.homeScore : '–'}
+        </span>
+
+        <span className="score-divider" aria-hidden="true">
+          {hasScore ? '-' : 'VS'}
+        </span>
+
+        <span
+          className={`score-digit away-score ${awayWon ? 'is-winner' : ''} ${
+            homeWon ? 'is-loser' : ''
+          }`}
+        >
+          {hasScore ? match.awayScore : '–'}
+        </span>
+
+        <div
+          className={`team-row away ${awayWon ? 'is-winner' : ''} ${
+            homeWon ? 'is-loser' : ''
+          }`}
+        >
+          <TeamCrest team={match.awayTeam} fallback="AWY" />
+          <span className="team-name" title={match.awayTeam.name}>
+            {match.awayTeam.shortName || match.awayTeam.name}
+          </span>
         </div>
 
-        <div className="team-col away">
-          {match.awayTeam.crestUrl ? (
-            <img src={match.awayTeam.crestUrl} alt={match.awayTeam.name} className="team-crest" />
-          ) : (
-            <span className="team-fallback">{match.awayTeam.tla ?? 'AWY'}</span>
-          )}
-          <span className="team-name">{match.awayTeam.shortName}</span>
-        </div>
+        {hasHalfTime && (
+          <span className="ht-score">
+            MT {match.halfTimeHomeScore}-{match.halfTimeAwayScore}
+          </span>
+        )}
       </div>
 
       {hasStats && (
@@ -91,6 +140,7 @@ export function MatchCard({ match, isFlashing }: MatchCardProps) {
           <button
             type="button"
             className="stats-toggle"
+            aria-expanded={showStats}
             onClick={() => setShowStats((prev) => !prev)}
           >
             {showStats ? 'Ocultar estadísticas ▲' : 'Ver estadísticas en vivo ▼'}
@@ -122,17 +172,55 @@ export function MatchCard({ match, isFlashing }: MatchCardProps) {
                 right={String(awayStats.corners ?? 0)}
                 leftPct={calcPct(homeStats.corners, awayStats.corners)}
               />
+              {(homeStats.fouls != null || awayStats.fouls != null) && (
+                <StatRow
+                  label="Faltas"
+                  left={String(homeStats.fouls ?? 0)}
+                  right={String(awayStats.fouls ?? 0)}
+                  leftPct={calcPct(homeStats.fouls, awayStats.fouls)}
+                />
+              )}
               <StatRow
                 label="Tarjetas amarillas"
                 left={String(homeStats.yellowCards ?? 0)}
                 right={String(awayStats.yellowCards ?? 0)}
                 leftPct={calcPct(homeStats.yellowCards, awayStats.yellowCards)}
               />
+              {(homeStats.redCards != null || awayStats.redCards != null) && (
+                <StatRow
+                  label="Tarjetas rojas"
+                  left={String(homeStats.redCards ?? 0)}
+                  right={String(awayStats.redCards ?? 0)}
+                  leftPct={calcPct(homeStats.redCards, awayStats.redCards)}
+                />
+              )}
             </div>
           )}
         </div>
       )}
     </article>
+  );
+}
+
+function TeamCrest({ team, fallback }: { team: Team; fallback: string }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (team.crestUrl && !imgFailed) {
+    return (
+      <img
+        src={team.crestUrl}
+        alt={team.name}
+        className="team-crest"
+        loading="lazy"
+        onError={() => setImgFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <span className="team-fallback" aria-hidden="true">
+      {(team.tla ?? team.shortName.slice(0, 3) ?? fallback).toUpperCase()}
+    </span>
   );
 }
 

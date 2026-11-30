@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
+import type { StreamState } from '../hooks/useLiveStream';
 import type { Competition } from '../types/football';
 
 interface LeagueSidebarProps {
@@ -5,6 +7,7 @@ interface LeagueSidebarProps {
   selectedCode: string;
   liveCountByComp: Record<string, number>;
   totalLiveCount: number;
+  streamState: StreamState;
   onSelect: (code: string) => void;
 }
 
@@ -13,25 +16,62 @@ export function LeagueSidebar({
   selectedCode,
   liveCountByComp,
   totalLiveCount,
+  streamState,
   onSelect,
 }: LeagueSidebarProps) {
+  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    const activeBtn = itemRefs.current[selectedCode];
+    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [selectedCode]);
+
+  const mobileConnLabel =
+    streamState === 'connected'
+      ? 'En vivo'
+      : streamState === 'connecting'
+      ? 'Conectando'
+      : 'Reconectando';
+
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
-        <span className="brand-dot" />
-        <div>
-          <h1>Pichanguinha FC</h1>
-          <p>Live Match Center</p>
+        <div className="brand-identity">
+          <span className="brand-dot" />
+          <div>
+            <h1>Pichanguinha FC</h1>
+            <p className="brand-subtitle">Live Match Center</p>
+          </div>
         </div>
+
+        <span
+          className={`conn-badge mobile-conn-badge ${streamState}`}
+          aria-label={`Estado de conexión: ${mobileConnLabel}`}
+        >
+          <span className="conn-dot" />
+          {mobileConnLabel}
+        </span>
       </div>
 
       <nav className="league-list" aria-label="Ligas disponibles">
         <button
+          ref={(el) => {
+            itemRefs.current.LIVE = el;
+          }}
           type="button"
           className={`league-item ${selectedCode === 'LIVE' ? 'active' : ''}`}
+          aria-current={selectedCode === 'LIVE' ? 'page' : undefined}
           onClick={() => onSelect('LIVE')}
         >
-          <span className="league-icon live-icon">●</span>
+          <span className="league-icon live-icon" aria-hidden="true">
+            ●
+          </span>
           <span className="league-meta">
             <strong>En Vivo</strong>
             <small>Todas las ligas</small>
@@ -46,15 +86,15 @@ export function LeagueSidebar({
           return (
             <button
               key={comp.code}
+              ref={(el) => {
+                itemRefs.current[comp.code] = el;
+              }}
               type="button"
               className={`league-item ${selectedCode === comp.code ? 'active' : ''}`}
+              aria-current={selectedCode === comp.code ? 'page' : undefined}
               onClick={() => onSelect(comp.code)}
             >
-              {comp.emblemUrl ? (
-                <img src={comp.emblemUrl} alt="" className="league-crest" />
-              ) : (
-                <span className="league-icon">{comp.code}</span>
-              )}
+              <LeagueEmblem comp={comp} />
               <span className="league-meta">
                 <strong>{comp.name}</strong>
                 <small>{comp.areaName}</small>
@@ -65,5 +105,27 @@ export function LeagueSidebar({
         })}
       </nav>
     </aside>
+  );
+}
+
+function LeagueEmblem({ comp }: { comp: Competition }) {
+  const [failed, setFailed] = useState(false);
+
+  if (comp.emblemUrl && !failed) {
+    return (
+      <img
+        src={comp.emblemUrl}
+        alt=""
+        className="league-crest"
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <span className="league-icon" aria-hidden="true">
+      {comp.code}
+    </span>
   );
 }
