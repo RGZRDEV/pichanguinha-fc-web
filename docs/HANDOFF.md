@@ -7,12 +7,15 @@
 - **Última actualización:** 2026-12-02 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.5.3`**
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`
-- **Último hito:** Release **`v0.5.3`** desplegada a `main` autorizando `media.api-sports.io` en el CSP de `vercel.json` para el despliegue de **API-Football Pro** (`pichanguinha-fc` `v0.5.0`), con el plan de Auth + React Router (`docs/plans/auth-accounts-plan.md`) listo para iniciar.
+  - Última release estable en `main`: **`v0.5.4`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`
+- **Último hito:** Release **`v0.5.4`** desplegada a `main` añadiendo etiquetas relativas de inicio de partido (`Próximo a iniciar`, `En X min`, `Hoy · HH:mm`, `Mañana · HH:mm`) con reloj compartido `useNowTick`, unificación de badges entre `MatchCard` y `MatchCenterModal` y `17/17` tests en verde.
 
 ## Completado Recientemente
 
+- **`v0.5.4` — Etiquetas relativas de inicio de partido (`feat/relative-match-kickoff-labels`):**
+  - `src/utils/matchSchedule.ts` + `src/hooks/useNowTick.ts` + integración en `App.tsx`, `MatchCard.tsx`, `MatchCenterModal.tsx` y `App.css`.
+  - Cobertura unitaria y de componente en `matchSchedule.test.ts` y `MatchCard.test.tsx` (`npm run lint`, `17/17` tests y `npm run build` ✅).
 - **`v0.5.3` — Soporte CSP para escudos de API-Football (`chore/api-football-csp-support`):**
   - `vercel.json`: agregados `https://media.api-sports.io` y `https://*.api-sports.io` en `Content-Security-Policy: img-src`.
   - `src/utils/liveStandings.test.ts`: verificación de proyección en vivo para `api-football` (`npm run lint`, `8/8` tests y `npm run build` ✅).
