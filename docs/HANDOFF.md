@@ -4,25 +4,23 @@
 
 ## Estado Actual
 
-- **Última actualización:** 2026-11-30 (desde Windows)
+- **Última actualización:** 2026-12-02 (desde macOS)
 - **Estado de Git:**
-  - Rama activa: `develop` (sincronizada con `origin/develop`, base `29a00f5` + plan de Auth en `docs/plans/auth-accounts-plan.md`)
-  - Última release estable en `main`: **`v0.5.1`** (`eb60d39`)
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`
-- **Último hito:** Release **`v0.5.1`** desplegada a `main` (ESLint 9, Vitest + RTL, GitHub Actions CI, `aria-live` goles, `CSP`/`Permissions-Policy`/`HSTS` en `vercel.json`) y **plan de implementación de Auth + React Router** guardado en `docs/plans/auth-accounts-plan.md` listo para revisión.
+  - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
+  - Última release estable en `main`: **`v0.5.2`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`
+- **Último hito:** Release **`v0.5.2`** desplegada a `main` corrigiendo el doble conteo de puntos/PJ en la tabla en vivo con `football-data-org` (`8/8` tests en verde, lint y build OK), con el plan de Auth + React Router (`docs/plans/auth-accounts-plan.md`) listo para iniciar.
 
 ## Completado Recientemente
 
+- **`v0.5.2` — Corrección de doble conteo en tabla en vivo con `football-data-org` (`fix/live-standings-double-count`):**
+  - `src/utils/liveStandings.ts`: nuevo `providerIncludesLiveStandings` y detección por `updatedAt >= utcDate` para no volver a sumar partidos `IN_PLAY`/`PAUSED` ya reflejados por `football-data-org`, derivando la tabla pre-partido en modo `Oficial` y deltas reales `▲`/`▼`.
+  - `src/components/StandingsTable.tsx` + `src/App.tsx`: propagación de `standingsIncludeLiveMatches` desde `health.provider`.
+  - `src/utils/liveStandings.test.ts` + `src/components/StandingsTable.test.tsx`: `8/8` tests en verde (`npm run lint`, `npm run test`, `npm run build` ✅).
 - **Planificación de Rutas React Router + Módulo de Usuarios/Auth (`docs/plans/auth-accounts-plan.md`):**
   - Arquitectura multi-página (`/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/favoritos`, `/perfil`, `/admin/usuarios`) con `AuthContext`, auto-refresh de JWT en memoria, QR 2FA generado 100% en cliente, visibilidad de rol solo lectura para `USER` y estrella `★` para favoritos.
 - **`v0.5.1` — Calidad, Testing, Accesibilidad, Seguridad y CI (`fix/frontend-p2-quality-security`):**
-  - `eslint.config.js`, `vitest.config.ts`, `src/test/setup.ts`, `liveStandings.test.ts`, `StandingsTable.test.tsx`, `MatchCenterModal.test.tsx` (`npm run lint` ✅, `5/5` tests ✅, `npm run build` ✅).
-  - `.github/workflows/ci.yml`: CI automático en `push` y `pull_request` sobre `main` y `develop`.
-  - `src/App.tsx` + `src/App.css`: región `.sr-only` `aria-live="polite"` para anunciar goles en vivo.
-  - `vercel.json`: headers `Content-Security-Policy`, `Permissions-Policy` y `Strict-Transport-Security`.
-- **`v0.5.0` — Tabla en vivo en tiempo real y UX de `MatchCenterModal` (`feat/modal-ux-and-live-standings`):**
-  - `src/utils/liveStandings.ts` + `src/components/StandingsTable.tsx`: proyección en tiempo real (`En vivo | Oficial`), chips de marcador clicables, deltas `▲`/`▼`, zonas dinámicas y ficha pulsante en Racha.
-  - `src/components/MatchCenterModal.tsx` + `src/App.css`: altura estable en desktop/móvil, transiciones suaves, scrollbar oscuro personalizado y *focus trap* + restauración de foco.
+  - ESLint 9, Vitest + RTL, GitHub Actions CI, `aria-live` para goles y headers `CSP`/`Permissions-Policy`/`HSTS` en `vercel.json`.
 
 ## En Progreso / Pendientes Priorizados
 
