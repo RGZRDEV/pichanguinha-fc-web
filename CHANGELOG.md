@@ -2,6 +2,12 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.5.3] - 2026-12-02
+
+### Changed
+- **CSP actualizado en `vercel.json`:** autorizados los dominios `https://media.api-sports.io` y `https://*.api-sports.io` en `img-src` para cargar escudos de equipos y emblemas de ligas de **API-Football v3** en producción.
+- **Tests (`src/utils/liveStandings.test.ts`):** verificada explícitamente la proyección aditiva en vivo para `api-football` (sus `/standings` son pre-partido, a diferencia de `football-data-org`).
+
 ## [0.5.2] - 2026-12-02
 
 ### Fixed
