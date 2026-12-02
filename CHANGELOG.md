@@ -2,6 +2,22 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.5.4] - 2026-12-02
+
+### Added
+- **Etiquetas relativas de inicio de partido (`src/utils/matchSchedule.ts`, `src/hooks/useNowTick.ts`):**
+  - Los partidos programados (`SCHEDULED`/`TIMED`) ahora muestran contexto temporal en la zona horaria local del usuario tanto en `MatchCard` como en `MatchCenterModal`:
+    - **`Próximo a iniciar`** (badge cian/teal con indicador pulsante) desde **5 minutos antes** del inicio y hasta 15 minutos después si el proveedor aún no cambia el estado a `IN_PLAY`.
+    - **`En X min`** (ej. `En 25 min`) cuando faltan entre 6 y 60 minutos.
+    - **`Hoy · HH:mm`** para partidos que se juegan el mismo día calendario local.
+    - **`Mañana · HH:mm`** para el día siguiente local, y fecha completa (`dd MMM, HH:mm`) para fechas posteriores.
+  - Tooltip nativo (`title`) con la hora/fecha exacta en todas las etiquetas relativas.
+  - Hook `useNowTick` compartido en `App.tsx` (intervalo de 30 s activo solo cuando hay partidos próximos visibles + resincronización en `visibilitychange`) para actualizar las etiquetas automáticamente sin depender de SSE.
+  - Nueva cobertura de tests (`src/utils/matchSchedule.test.ts` y `src/components/MatchCard.test.tsx`; **`17/17`** tests en verde).
+
+### Changed
+- Unificada la lógica de estado de partido entre `MatchCard` y `MatchCenterModal` mediante `getMatchStatusBadge` (corrigiendo además la visualización de estados `POSPUESTO`/`SUSPENDIDO`/`CANCELADO` dentro del modal).
+
 ## [0.5.3] - 2026-12-02
 
 ### Changed
