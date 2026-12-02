@@ -11,6 +11,7 @@ interface StandingsTableProps {
   standings: Standing[];
   competitionName: string;
   matches?: Match[];
+  standingsIncludeLiveMatches?: boolean;
   onSelectLiveMatch?: (match: Match) => void;
 }
 
@@ -71,13 +72,20 @@ export function StandingsTable({
   standings,
   competitionName,
   matches = [],
+  standingsIncludeLiveMatches = false,
   onSelectLiveMatch,
 }: StandingsTableProps) {
   const [projectionMode, setProjectionMode] = useState<'live' | 'official'>('live');
 
   const { groups, activeLiveMatchesCount } = useMemo(
-    () => buildProjectedStandingGroups(standings, matches, projectionMode === 'live'),
-    [matches, projectionMode, standings]
+    () =>
+      buildProjectedStandingGroups(
+        standings,
+        matches,
+        projectionMode === 'live',
+        standingsIncludeLiveMatches
+      ),
+    [matches, projectionMode, standings, standingsIncludeLiveMatches]
   );
 
   const hasLiveMatches = activeLiveMatchesCount > 0;

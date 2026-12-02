@@ -7,6 +7,7 @@ import { LiveTickerBar } from './components/LiveTickerBar';
 import { MatchCard } from './components/MatchCard';
 import { MatchCenterModal } from './components/MatchCenterModal';
 import { StandingsTable } from './components/StandingsTable';
+import { providerIncludesLiveStandings } from './utils/liveStandings';
 import { useLiveStream } from './hooks/useLiveStream';
 import { API_BASE_URL, footballApi, isAbortError } from './services/api';
 import type {
@@ -1056,6 +1057,7 @@ export function App() {
                       key={selectedCode}
                       standings={visibleStandings}
                       matches={baseMatches}
+                      standingsIncludeLiveMatches={providerIncludesLiveStandings(health?.provider)}
                       competitionName={selectedCompetition?.name ?? selectedCode}
                       onSelectLiveMatch={handleOpenMatchCenter}
                     />

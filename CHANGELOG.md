@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.5.2] - 2026-12-02
+
+### Fixed
+- **Evitado doble conteo en tabla en vivo con `football-data-org` (`src/utils/liveStandings.ts`, `src/components/StandingsTable.tsx`, `src/App.tsx`):**
+  - `football-data.org` ya incluye en `/standings` los resultados provisionales de los partidos `IN_PLAY`/`PAUSED`; ahora el frontend detecta mediante `providerIncludesLiveStandings(health?.provider)` y el timestamp `updatedAt >= utcDate` cuándo el partido ya viene contabilizado para no volver a sumar `+1 PJ` ni `+3/+1 PTS`.
+  - En modo **Oficial**, deriva la tabla pre-partido restando el partido en curso para conservar consistencia exacta al alternar `En vivo | Oficial` y calcular correctamente los deltas de posición (`▲`/`▼`).
+  - Agregados tests unitarios y de componente (`liveStandings.test.ts`, `StandingsTable.test.tsx`, `8/8` tests en verde).
+
 ## [0.5.1] - 2026-11-30
 
 ### Added
