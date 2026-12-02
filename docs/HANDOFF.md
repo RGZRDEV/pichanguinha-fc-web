@@ -7,20 +7,19 @@
 - **Última actualización:** 2026-12-02 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.5.2`**
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`
-- **Último hito:** Release **`v0.5.2`** desplegada a `main` corrigiendo el doble conteo de puntos/PJ en la tabla en vivo con `football-data-org` (`8/8` tests en verde, lint y build OK), con el plan de Auth + React Router (`docs/plans/auth-accounts-plan.md`) listo para iniciar.
+  - Última release estable en `main`: **`v0.5.3`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`
+- **Último hito:** Release **`v0.5.3`** desplegada a `main` autorizando `media.api-sports.io` en el CSP de `vercel.json` para el despliegue de **API-Football Pro** (`pichanguinha-fc` `v0.5.0`), con el plan de Auth + React Router (`docs/plans/auth-accounts-plan.md`) listo para iniciar.
 
 ## Completado Recientemente
 
+- **`v0.5.3` — Soporte CSP para escudos de API-Football (`chore/api-football-csp-support`):**
+  - `vercel.json`: agregados `https://media.api-sports.io` y `https://*.api-sports.io` en `Content-Security-Policy: img-src`.
+  - `src/utils/liveStandings.test.ts`: verificación de proyección en vivo para `api-football` (`npm run lint`, `8/8` tests y `npm run build` ✅).
 - **`v0.5.2` — Corrección de doble conteo en tabla en vivo con `football-data-org` (`fix/live-standings-double-count`):**
-  - `src/utils/liveStandings.ts`: nuevo `providerIncludesLiveStandings` y detección por `updatedAt >= utcDate` para no volver a sumar partidos `IN_PLAY`/`PAUSED` ya reflejados por `football-data-org`, derivando la tabla pre-partido en modo `Oficial` y deltas reales `▲`/`▼`.
-  - `src/components/StandingsTable.tsx` + `src/App.tsx`: propagación de `standingsIncludeLiveMatches` desde `health.provider`.
-  - `src/utils/liveStandings.test.ts` + `src/components/StandingsTable.test.tsx`: `8/8` tests en verde (`npm run lint`, `npm run test`, `npm run build` ✅).
+  - `src/utils/liveStandings.ts` + `StandingsTable.tsx` + `App.tsx`: detección por proveedor y `updatedAt >= utcDate`.
 - **Planificación de Rutas React Router + Módulo de Usuarios/Auth (`docs/plans/auth-accounts-plan.md`):**
-  - Arquitectura multi-página (`/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/favoritos`, `/perfil`, `/admin/usuarios`) con `AuthContext`, auto-refresh de JWT en memoria, QR 2FA generado 100% en cliente, visibilidad de rol solo lectura para `USER` y estrella `★` para favoritos.
-- **`v0.5.1` — Calidad, Testing, Accesibilidad, Seguridad y CI (`fix/frontend-p2-quality-security`):**
-  - ESLint 9, Vitest + RTL, GitHub Actions CI, `aria-live` para goles y headers `CSP`/`Permissions-Policy`/`HSTS` en `vercel.json`.
+  - Arquitectura multi-página (`/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/favoritos`, `/perfil`, `/admin/usuarios`) con `AuthContext`, JWT + Refresh `HttpOnly`, 2FA QR en cliente, roles y favoritos.
 
 ## En Progreso / Pendientes Priorizados
 

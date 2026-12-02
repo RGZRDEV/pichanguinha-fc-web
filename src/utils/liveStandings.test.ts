@@ -161,6 +161,7 @@ describe('buildProjectedStandingGroups', () => {
 
   it('avoids double-counting when provider standings already include live matches (football-data-org) and derives pre-match official baseline', () => {
     expect(providerIncludesLiveStandings('football-data-org')).toBe(true);
+    expect(providerIncludesLiveStandings('api-football')).toBe(false);
     expect(providerIncludesLiveStandings('espn-live')).toBe(false);
     expect(providerIncludesLiveStandings('simulated-live')).toBe(false);
 
