@@ -94,4 +94,80 @@ describe('StandingsTable', () => {
     expect(screen.getByText('32')).toBeInTheDocument();
     expect(screen.queryByText('▲1')).not.toBeInTheDocument();
   });
+
+  it('does not double-count points when standingsIncludeLiveMatches is true', async () => {
+    const user = userEvent.setup();
+    const city = makeTeam(3, 'Man City', 'MCI');
+    const leeds = makeTeam(4, 'Leeds', 'LEE');
+
+    const alreadyLiveStandings: Standing[] = [
+      {
+        position: 1,
+        team: arsenal,
+        playedGames: 12,
+        won: 9,
+        draw: 2,
+        lost: 1,
+        points: 29,
+        goalsFor: 19,
+        goalsAgainst: 9,
+        goalDifference: 10,
+        form: null,
+        zoneCode: 'PRIMARY_QUALIFICATION',
+        zoneLabel: 'Champions League',
+        updatedAt: '2026-12-02T20:09:10Z',
+      },
+      {
+        position: 2,
+        team: city,
+        playedGames: 13,
+        won: 8,
+        draw: 2,
+        lost: 3,
+        points: 26,
+        goalsFor: 25,
+        goalsAgainst: 16,
+        goalDifference: 9,
+        form: null,
+        zoneCode: 'PRIMARY_QUALIFICATION',
+        zoneLabel: 'Champions League',
+        updatedAt: '2026-12-02T20:09:10Z',
+      },
+    ];
+
+    const cityLiveMatch: Match = {
+      id: 101,
+      competitionCode: 'PL',
+      competitionName: 'Premier League',
+      matchday: 13,
+      status: 'IN_PLAY',
+      minute: 40,
+      homeTeam: city,
+      awayTeam: leeds,
+      homeScore: 1,
+      awayScore: 0,
+      halfTimeHomeScore: null,
+      halfTimeAwayScore: null,
+      utcDate: '2026-12-02T19:30:00Z',
+      lastSyncedAt: '2026-12-02T20:09:10Z',
+      statistics: [],
+    };
+
+    render(
+      <StandingsTable
+        standings={alreadyLiveStandings}
+        matches={[cityLiveMatch]}
+        standingsIncludeLiveMatches
+        competitionName="Premier League"
+      />
+    );
+
+    // Man City debe mostrar 26 puntos (NO 29)
+    expect(screen.getByText('26')).toBeInTheDocument();
+    expect(screen.getAllByText('29')).toHaveLength(1);
+
+    // En modo Oficial resta el partido en curso y muestra 23 puntos
+    await user.click(screen.getByRole('button', { name: /Oficial/i }));
+    expect(screen.getByText('23')).toBeInTheDocument();
+  });
 });

@@ -28,6 +28,14 @@ export interface ProjectedStandingGroup {
   liveTeamCount: number;
 }
 
+/**
+ * `football-data.org` ya incluye en `/standings` los resultados provisionales de los partidos
+ * en curso (`IN_PLAY`/`PAUSED`), mientras que ESPN y el simulador mantienen la tabla pre-partido.
+ */
+export function providerIncludesLiveStandings(provider?: string | null): boolean {
+  return provider?.trim().toLowerCase() === 'football-data-org';
+}
+
 export function isMatchLiveWithScore(match: Match): boolean {
   return (
     (match.status === 'IN_PLAY' || match.status === 'PAUSED') &&
@@ -47,6 +55,73 @@ function resolveOutcome(teamScore: number, opponentScore: number): {
     return { outcome: 'L', pointsDelta: 0 };
   }
   return { outcome: 'D', pointsDelta: 1 };
+}
+
+function isLiveMatchAlreadyReflected(
+  row: Standing,
+  liveInfo: LiveTeamMatchInfo,
+  standingsIncludeLiveMatches: boolean
+): boolean {
+  if (!standingsIncludeLiveMatches) {
+    return false;
+  }
+  const rowUpdatedMs = Date.parse(row.updatedAt);
+  const kickoffMs = Date.parse(liveInfo.match.utcDate);
+  if (Number.isNaN(rowUpdatedMs) || Number.isNaN(kickoffMs) || rowUpdatedMs < kickoffMs) {
+    return false;
+  }
+  if (row.playedGames < 1) {
+    return false;
+  }
+  if (row.goalsFor < liveInfo.teamScore || row.goalsAgainst < liveInfo.opponentScore) {
+    return false;
+  }
+  if (liveInfo.outcome === 'W' && (row.won < 1 || row.points < 3)) {
+    return false;
+  }
+  if (liveInfo.outcome === 'D' && (row.draw < 1 || row.points < 1)) {
+    return false;
+  }
+  if (liveInfo.outcome === 'L' && row.lost < 1) {
+    return false;
+  }
+  return true;
+}
+
+function addLiveMatchToStanding(row: Standing, liveInfo: LiveTeamMatchInfo): Standing {
+  return {
+    ...row,
+    playedGames: row.playedGames + 1,
+    won: row.won + (liveInfo.outcome === 'W' ? 1 : 0),
+    draw: row.draw + (liveInfo.outcome === 'D' ? 1 : 0),
+    lost: row.lost + (liveInfo.outcome === 'L' ? 1 : 0),
+    goalsFor: row.goalsFor + liveInfo.teamScore,
+    goalsAgainst: row.goalsAgainst + liveInfo.opponentScore,
+    goalDifference: row.goalDifference + liveInfo.gdDelta,
+    points: row.points + liveInfo.pointsDelta,
+  };
+}
+
+function subtractLiveMatchFromStanding(row: Standing, liveInfo: LiveTeamMatchInfo): Standing {
+  return {
+    ...row,
+    playedGames: row.playedGames - 1,
+    won: row.won - (liveInfo.outcome === 'W' ? 1 : 0),
+    draw: row.draw - (liveInfo.outcome === 'D' ? 1 : 0),
+    lost: row.lost - (liveInfo.outcome === 'L' ? 1 : 0),
+    goalsFor: row.goalsFor - liveInfo.teamScore,
+    goalsAgainst: row.goalsAgainst - liveInfo.opponentScore,
+    goalDifference: row.goalDifference - liveInfo.gdDelta,
+    points: row.points - liveInfo.pointsDelta,
+  };
+}
+
+function compareStandingsByTableRules(a: ProjectedStanding, b: ProjectedStanding): number {
+  if (b.points !== a.points) return b.points - a.points;
+  if (b.goalDifference !== a.goalDifference) return b.goalDifference - a.goalDifference;
+  if (b.goalsFor !== a.goalsFor) return b.goalsFor - a.goalsFor;
+  if (b.won !== a.won) return b.won - a.won;
+  return a.officialPosition - b.officialPosition;
 }
 
 export function buildLiveTeamMap(matches: Match[]): Map<number, LiveTeamMatchInfo> {
@@ -93,11 +168,16 @@ export function buildLiveTeamMap(matches: Match[]): Map<number, LiveTeamMatchInf
  * Agrupa las posiciones por conferencia/grupo y, si `applyLiveProjection` está activo,
  * proyecta PJ, G/E/P, DG, PTS, posición, delta de puestos y zona de clasificación
  * en tiempo real usando los partidos actualmente en curso.
+ *
+ * Si `standingsIncludeLiveMatches` es `true` (ej. `football-data-org`), evita sumar
+ * dos veces los partidos que ya vienen reflejados en la tabla del proveedor y deriva
+ * la tabla pre-partido (`Oficial`) restando esos partidos de forma consistente.
  */
 export function buildProjectedStandingGroups(
   standings: Standing[],
   matches: Match[],
-  applyLiveProjection: boolean
+  applyLiveProjection: boolean,
+  standingsIncludeLiveMatches = false
 ): {
   groups: ProjectedStandingGroup[];
   activeLiveMatchesCount: number;
@@ -131,14 +211,14 @@ export function buildProjectedStandingGroups(
   const groups: ProjectedStandingGroup[] = Array.from(byKey.values())
     .sort((a, b) => a.order - b.order)
     .map((group) => {
-      const officialSorted = [...group.rows].sort((a, b) => a.position - b.position);
+      const rawSorted = [...group.rows].sort((a, b) => a.position - b.position);
 
-      // Conserva el mapa posición oficial -> zona para reasignar colores si cambian puestos en vivo
+      // Conserva el mapa posición -> zona para reasignar colores si cambian puestos en vivo
       const zoneBySlot = new Map<
         number,
         { zoneCode: StandingZone | null; zoneLabel: string | null }
       >();
-      officialSorted.forEach((row, idx) => {
+      rawSorted.forEach((row, idx) => {
         zoneBySlot.set(idx + 1, {
           zoneCode: row.zoneCode ?? null,
           zoneLabel: row.zoneLabel ?? null,
@@ -146,56 +226,101 @@ export function buildProjectedStandingGroups(
       });
 
       let liveTeamCount = 0;
-      const workingRows: ProjectedStanding[] = officialSorted.map((row, idx) => {
-        const officialPos = row.position || idx + 1;
+      let anyAlreadyReflected = false;
+
+      const entries = rawSorted.map((row, idx) => {
+        const rawPos = row.position || idx + 1;
         const liveInfo = liveByTeamId.get(row.team.id) ?? null;
         if (liveInfo) {
           liveTeamCount += 1;
         }
-
-        if (!applyLiveProjection || !liveInfo) {
-          return {
-            ...row,
-            position: officialPos,
-            officialPosition: officialPos,
-            positionDelta: 0,
-            liveMatch: liveInfo,
-          };
+        const alreadyReflected =
+          liveInfo != null &&
+          isLiveMatchAlreadyReflected(row, liveInfo, standingsIncludeLiveMatches);
+        if (alreadyReflected) {
+          anyAlreadyReflected = true;
         }
 
+        const preMatchBase =
+          liveInfo && alreadyReflected ? subtractLiveMatchFromStanding(row, liveInfo) : row;
+        const liveBase =
+          liveInfo && !alreadyReflected ? addLiveMatchToStanding(row, liveInfo) : row;
+
         return {
-          ...row,
-          playedGames: row.playedGames + 1,
-          won: row.won + (liveInfo.outcome === 'W' ? 1 : 0),
-          draw: row.draw + (liveInfo.outcome === 'D' ? 1 : 0),
-          lost: row.lost + (liveInfo.outcome === 'L' ? 1 : 0),
-          goalsFor: row.goalsFor + liveInfo.teamScore,
-          goalsAgainst: row.goalsAgainst + liveInfo.opponentScore,
-          goalDifference: row.goalDifference + liveInfo.gdDelta,
-          points: row.points + liveInfo.pointsDelta,
-          officialPosition: officialPos,
-          positionDelta: 0,
-          liveMatch: liveInfo,
+          rawPos,
+          liveInfo,
+          preMatchBase,
+          liveBase,
         };
       });
 
-      if (!applyLiveProjection || liveTeamCount === 0) {
+      if (liveTeamCount === 0) {
         return {
           name: group.name,
           order: group.order,
-          rows: workingRows,
+          rows: entries.map(({ rawPos, preMatchBase }) => ({
+            ...preMatchBase,
+            position: rawPos,
+            officialPosition: rawPos,
+            positionDelta: 0,
+            liveMatch: null,
+          })),
+          liveTeamCount: 0,
+        };
+      }
+
+      // Determina la tabla oficial (pre-partido) y su posición real por equipo
+      const officialCandidates: ProjectedStanding[] = entries.map(
+        ({ rawPos, liveInfo, preMatchBase }) => ({
+          ...preMatchBase,
+          position: rawPos,
+          officialPosition: rawPos,
+          positionDelta: 0,
+          liveMatch: liveInfo,
+        })
+      );
+
+      const officialRanked = (
+        anyAlreadyReflected
+          ? [...officialCandidates].sort(compareStandingsByTableRules)
+          : officialCandidates
+      ).map((row, idx) => {
+        const officialPos = anyAlreadyReflected ? idx + 1 : row.officialPosition;
+        const slotZone = zoneBySlot.get(officialPos);
+        return {
+          ...row,
+          position: officialPos,
+          officialPosition: officialPos,
+          positionDelta: 0,
+          zoneCode: slotZone ? slotZone.zoneCode : row.zoneCode,
+          zoneLabel: slotZone ? slotZone.zoneLabel : row.zoneLabel,
+        };
+      });
+
+      if (!applyLiveProjection) {
+        return {
+          name: group.name,
+          order: group.order,
+          rows: officialRanked,
           liveTeamCount,
         };
       }
 
-      const reRanked = [...workingRows]
-        .sort((a, b) => {
-          if (b.points !== a.points) return b.points - a.points;
-          if (b.goalDifference !== a.goalDifference) return b.goalDifference - a.goalDifference;
-          if (b.goalsFor !== a.goalsFor) return b.goalsFor - a.goalsFor;
-          if (b.won !== a.won) return b.won - a.won;
-          return a.officialPosition - b.officialPosition;
-        })
+      const officialPositionByTeamId = new Map<number, number>();
+      for (const row of officialRanked) {
+        officialPositionByTeamId.set(row.team.id, row.officialPosition);
+      }
+
+      const liveCandidates: ProjectedStanding[] = entries.map(({ rawPos, liveInfo, liveBase }) => ({
+        ...liveBase,
+        position: rawPos,
+        officialPosition: officialPositionByTeamId.get(liveBase.team.id) ?? rawPos,
+        positionDelta: 0,
+        liveMatch: liveInfo,
+      }));
+
+      const liveRanked = [...liveCandidates]
+        .sort(compareStandingsByTableRules)
         .map((row, idx) => {
           const newPosition = idx + 1;
           const slotZone = zoneBySlot.get(newPosition);
@@ -211,7 +336,7 @@ export function buildProjectedStandingGroups(
       return {
         name: group.name,
         order: group.order,
-        rows: reRanked,
+        rows: liveRanked,
         liveTeamCount,
       };
     });
