@@ -7,11 +7,13 @@ import type {
   TeamLineup,
   TimelineEvent,
 } from '../types/football';
+import { getMatchStatusBadge } from '../utils/matchSchedule';
 import { OptimizedImage } from './OptimizedImage';
 
 interface MatchCenterModalProps {
   match: Match;
   standings: Standing[];
+  nowMs?: number;
   onClose: () => void;
 }
 
@@ -52,7 +54,7 @@ function formatResultLetter(res: string): { letter: string; cls: string; label: 
   return { letter: '–', cls: 'form-d', label: 'Sin resultado' };
 }
 
-export function MatchCenterModal({ match, standings, onClose }: MatchCenterModalProps) {
+export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCenterModalProps) {
   const [detail, setDetail] = useState<MatchDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -185,22 +187,7 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
   const liveMatch = match;
   const isLive = liveMatch.status === 'IN_PLAY' || liveMatch.status === 'PAUSED';
   const hasScore = liveMatch.homeScore != null && liveMatch.awayScore != null;
-
-  const statusText =
-    liveMatch.status === 'IN_PLAY'
-      ? liveMatch.minute != null
-        ? `${liveMatch.minute}'`
-        : 'EN VIVO'
-      : liveMatch.status === 'PAUSED'
-      ? 'DESCANSO'
-      : liveMatch.status === 'FINISHED'
-      ? 'FINAL'
-      : new Intl.DateTimeFormat('es-CL', {
-          day: '2-digit',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-        }).format(new Date(liveMatch.utcDate));
+  const statusBadge = getMatchStatusBadge(liveMatch, nowMs);
 
   const tabs: { key: CenterTab; label: string; count?: number }[] = [
     { key: 'stats', label: 'Estadísticas' },
@@ -276,9 +263,13 @@ export function MatchCenterModal({ match, standings, onClose }: MatchCenterModal
             </div>
 
             <div className="mc-center-score">
-              <span className={`status-badge ${isLive ? 'live' : liveMatch.status.toLowerCase()}`}>
-                {isLive && <span className="pulse-dot" />}
-                {statusText}
+              <span className={`status-badge ${statusBadge.tone}`} title={statusBadge.tooltip}>
+                {statusBadge.showPulseDot && (
+                  <span
+                    className={`pulse-dot ${statusBadge.tone === 'imminent' ? 'imminent-dot' : ''}`}
+                  />
+                )}
+                {statusBadge.label}
               </span>
               <div className="mc-score-digits">
                 <span>{hasScore ? liveMatch.homeScore : '–'}</span>

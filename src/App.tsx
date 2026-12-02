@@ -9,6 +9,7 @@ import { MatchCenterModal } from './components/MatchCenterModal';
 import { StandingsTable } from './components/StandingsTable';
 import { providerIncludesLiveStandings } from './utils/liveStandings';
 import { useLiveStream } from './hooks/useLiveStream';
+import { useNowTick } from './hooks/useNowTick';
 import { API_BASE_URL, footballApi, isAbortError } from './services/api';
 import type {
   Competition,
@@ -835,6 +836,13 @@ export function App() {
   const activeCenterStandings = activeMatchCenter
     ? standingsByComp[activeMatchCenter.competitionCode] ?? []
     : [];
+  const hasUpcomingVisibleMatches = useMemo(
+    () =>
+      visibleMatches.some((m) => isUpcomingStatus(m.status)) ||
+      (activeCenterMatch != null && isUpcomingStatus(activeCenterMatch.status)),
+    [visibleMatches, activeCenterMatch]
+  );
+  const nowMs = useNowTick(hasUpcomingVisibleMatches);
 
   const filterOptions: { key: StatusFilter; label: string; count: number }[] = [
     { key: 'ALL', label: 'Todos', count: filterCounts.ALL },
@@ -1002,6 +1010,7 @@ export function App() {
                         <MatchCard
                           key={match.id}
                           match={match}
+                          nowMs={nowMs}
                           isFlashing={Boolean(flashingIds[match.id])}
                           isFocused={focusedMatchId === match.id}
                           eagerCrests={idx < 4}
@@ -1073,6 +1082,7 @@ export function App() {
         <MatchCenterModal
           match={activeCenterMatch}
           standings={activeCenterStandings}
+          nowMs={nowMs}
           onClose={() => setActiveMatchCenter(null)}
         />
       )}

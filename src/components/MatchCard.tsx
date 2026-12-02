@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { Match, Team } from '../types/football';
+import { getMatchStatusBadge } from '../utils/matchSchedule';
 import { OptimizedImage } from './OptimizedImage';
 
 interface MatchCardProps {
   match: Match;
+  nowMs?: number;
   isFlashing: boolean;
   isFocused?: boolean;
   eagerCrests?: boolean;
@@ -12,6 +14,7 @@ interface MatchCardProps {
 
 export function MatchCard({
   match,
+  nowMs,
   isFlashing,
   isFocused = false,
   eagerCrests = false,
@@ -32,49 +35,7 @@ export function MatchCard({
   const awayStats = match.statistics.find((s) => s.teamId === match.awayTeam.id);
   const hasStats = Boolean(homeStats && awayStats);
 
-  const formatKickoff = (iso: string) => {
-    try {
-      return new Intl.DateTimeFormat('es-CL', {
-        hour: '2-digit',
-        minute: '2-digit',
-        day: '2-digit',
-        month: 'short',
-      }).format(new Date(iso));
-    } catch {
-      return iso;
-    }
-  };
-
-  const statusLabel = () => {
-    switch (match.status) {
-      case 'IN_PLAY':
-        return match.minute != null ? `${match.minute}'` : 'EN VIVO';
-      case 'PAUSED':
-        return 'DESCANSO';
-      case 'FINISHED':
-        return 'FINAL';
-      case 'POSTPONED':
-        return 'POSPUESTO';
-      case 'SUSPENDED':
-        return 'SUSPENDIDO';
-      case 'CANCELLED':
-        return 'CANCELADO';
-      default:
-        return formatKickoff(match.utcDate);
-    }
-  };
-
-  const statusTone = () => {
-    if (isLive) return 'live';
-    if (
-      match.status === 'POSTPONED' ||
-      match.status === 'SUSPENDED' ||
-      match.status === 'CANCELLED'
-    ) {
-      return 'disrupted';
-    }
-    return match.status.toLowerCase();
-  };
+  const badge = getMatchStatusBadge(match, nowMs);
 
   return (
     <article
@@ -88,9 +49,11 @@ export function MatchCard({
           {match.competitionName}
           {match.matchday ? ` · J${match.matchday}` : ''}
         </span>
-        <span className={`status-badge ${statusTone()}`}>
-          {isLive && <span className="pulse-dot" />}
-          {statusLabel()}
+        <span className={`status-badge ${badge.tone}`} title={badge.tooltip}>
+          {badge.showPulseDot && (
+            <span className={`pulse-dot ${badge.tone === 'imminent' ? 'imminent-dot' : ''}`} />
+          )}
+          {badge.label}
         </span>
       </div>
 
