@@ -2,6 +2,15 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.6.0] - 2026-12-06
+
+### Added
+- **Arquitectura de rutas con React Router v7 (`feat/react-router-architecture`):**
+  - Rutas públicas del tablero sincronizadas con la URL sin desmontar SSE: `/` (`DashboardPage`), `/en-vivo`, `/liga/:code`.
+  - Rutas lazy-loaded para cuentas y administración con layout compartido (`AppPageLayout` + `AccountNav`): `/login`, `/register` (con medidor de fortaleza de contraseña), `/forgot-password`, `/reset-password`, `/favoritos`, `/perfil`, `/admin/usuarios` y fallback 404 (`*`).
+  - Base de sesión persistente (`AuthContext`, `authApi.ts` con Access JWT en memoria y cola singleton `refreshPromise` para `/v1/auth/refresh` vía cookie `HttpOnly`) y guards (`RequireAuth`, `RequireAdmin`, `GuestOnly` con prevención de parpadeo vía `isBootstrapping` y protección contra open-redirect en `resolveReturnPath`).
+  - Cobertura de navegación y guards en `src/routes/AppRoutes.test.tsx` (`26/26` tests en verde).
+
 ## [0.5.5] - 2026-12-06
 
 ### Fixed

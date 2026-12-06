@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import type { StreamState } from '../hooks/useLiveStream';
+import { ROUTES } from '../routes/paths';
 import type { Competition } from '../types/football';
 import { SidebarLeaguesSkeleton } from './DashboardSkeleton';
 import { OptimizedImage } from './OptimizedImage';
@@ -50,13 +52,13 @@ export function LeagueSidebar({
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
-        <div className="brand-identity">
+        <Link to={ROUTES.HOME} className="brand-identity brand-link">
           <span className="brand-dot" />
           <div>
             <h1>Pichanguinha FC</h1>
             <p className="brand-subtitle">Live Match Center</p>
           </div>
-        </div>
+        </Link>
 
         <span
           className={`conn-badge mobile-conn-badge ${streamState}`}
