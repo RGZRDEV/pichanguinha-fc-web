@@ -7,12 +7,16 @@
 - **Última actualización:** 2026-12-06 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.5.5`**
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`
-- **Último hito:** Release **`v0.5.5`** desplegada a `main` corrigiendo el auto-refresco silencioso de eventos en `MatchCenterModal` ante cambios de marcador/estado por SSE (sin perder la pestaña `Eventos`), reintento automático si faltan goles y soporte para `MISSED_PENALTY` (`19/19` tests en verde).
+  - Última release estable en `main`: **`v0.6.0`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`
+- **Último hito:** Release **`v0.6.0`** desplegada a `main` completando la **Fase 1** del plan de 3 repositorios: integración de React Router v7 (`/`, `/en-vivo`, `/liga/:code`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/favoritos`, `/perfil`, `/admin/usuarios`), `AuthContext`, `authApi` y `RouteGuards` (`26/26` tests en verde).
 
 ## Completado Recientemente
 
+- **`v0.6.0` — Arquitectura React Router v7 + Base de Sesiones Persistentes (`feat/react-router-architecture`):**
+  - `src/routes/AppRoutes.tsx`, `src/routes/paths.ts`, `src/pages/DashboardPage.tsx` y páginas de cuenta lazy-loaded (`LoginPage`, `RegisterPage`, `ForgotPasswordPage`, `ResetPasswordPage`, `FavoritesPage`, `ProfilePage`, `AdminUsersPage`, `NotFoundPage`).
+  - `src/context/AuthContext.tsx`, `src/services/authApi.ts`, `src/components/auth/RouteGuards.tsx`, `src/components/layout/AccountNav.tsx` y `AppPageLayout.tsx`.
+  - `src/routes/AppRoutes.test.tsx`: cobertura completa de rutas y guards (`npm run lint`, `26/26` tests y `npm run build` ✅).
 - **`v0.5.5` — Auto-refresco silencioso de eventos en Centro del Partido (`fix/live-match-events-refresh`):**
   - `src/components/MatchCenterModal.tsx` + `src/types/football.ts`: recarga silenciosa al cambiar marcador/estado, polling cada 30 s en vivo, reintento automático cada 10 s si `homeScore + awayScore` supera los eventos de gol registrados, y mapeo de `MISSED_PENALTY`.
   - `src/components/MatchCenterModal.test.tsx`: pruebas de refresco al cambiar marcador preservando pestaña `Eventos` y renderizado de `MISSED_PENALTY` (`npm run lint`, `19/19` tests y `npm run build` ✅).
@@ -29,13 +33,10 @@
 
 ## En Progreso / Pendientes Priorizados
 
-### P0 — Próximo Hito Funcional (Plan Listo, Pendiente de Aprobación)
-- **Rutas React Router + Cuentas de usuario, Auth (JWT + 2FA + Recovery), perfil, roles y favoritos (`feat/auth-accounts` desde `develop`):**
-  - Plan completo en `docs/plans/auth-accounts-plan.md`.
-  - **3 decisiones pendientes de confirmar al retomar:**
-    1. Proxy REST `/api/:path*` → Railway en `vercel.json` para cookies `HttpOnly` `SameSite=Lax` (manteniendo SSE directo a Railway).
-    2. Proveedor de email para recuperación en producción (`LoggingEmailSender` en local + **Resend** por HTTPS en Railway vs SMTP).
-    3. Ritmo de entrega: 3 fases seguidas en `feat/auth-accounts` vs entrega/prueba fase por fase.
+### P0 — Próximo Hito Funcional (Fase 2 en `pichanguinha-auth`)
+- **Microservicio de Identidad y Sesiones (`pichanguinha-auth`, rama `feat/auth-service-core`):**
+  - Plan completo de 3 repositorios en `docs/plans/auth-accounts-plan.md`.
+  - Próximo objetivo: levantar `pichanguinha-auth` (Java 25 + Spring Boot 4.2 + Flyway `V1` + `Argon2id` + JWT `RS256`/JWKS + cookie `HttpOnly; SameSite=Lax`) y luego conectar `VITE_AUTH_API_BASE_URL` y el proxy `/auth-api/:path*` en `vercel.json` (Fase 3).
 
 ## Decisiones Técnicas Vigentes
 
@@ -46,11 +47,5 @@
 
 ## Próximo Paso Exacto al Retomar (en macOS o Windows)
 
-1. Sincronizar `develop`, instalar dependencias actualizadas (ESLint/Vitest) y revisar el plan:
-   ```bash
-   git checkout develop && git pull origin develop
-   npm ci && npm run lint && npm run test && npm run build
-   ```
-   Leer `docs/plans/auth-accounts-plan.md`.
-2. Confirmar las **3 decisiones abiertas** del plan (proxy `vercel.json`, proveedor email Resend/SMTP, y entrega en 3 fases seguidas vs paso a paso).
-3. Crear rama `feat/auth-accounts` desde `develop` en ambos repositorios (`pichanguinha-fc` y `pichanguinha-fc-web`) e iniciar la **Fase 1** del plan.
+1. Revisar `docs/plans/auth-accounts-plan.md` y pasar al repositorio hermano `../pichanguinha-auth` (rama `feat/auth-service-core`) para ejecutar la **Fase 2**.
+2. Una vez publicado `pichanguinha-auth`, retomar aquí la **Fase 3** (configurar `vercel.json` con `/auth-api/:path*` y conectar gestión de perfil, sesiones activas y administración de usuarios).
