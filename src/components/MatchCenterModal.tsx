@@ -23,6 +23,16 @@ function isUpcoming(status: Match['status']): boolean {
   return status === 'SCHEDULED' || status === 'TIMED';
 }
 
+function countGoalEvents(events: TimelineEvent[]): number {
+  let count = 0;
+  for (const ev of events) {
+    if (ev.type === 'GOAL' || ev.type === 'PENALTY_GOAL' || ev.type === 'OWN_GOAL') {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 function eventBadgeInfo(type: TimelineEvent['type']): { icon: string; label: string; cls: string } {
   switch (type) {
     case 'GOAL':
@@ -31,6 +41,8 @@ function eventBadgeInfo(type: TimelineEvent['type']): { icon: string; label: str
       return { icon: '⚽', label: 'Gol (Penal)', cls: 'ev-goal' };
     case 'OWN_GOAL':
       return { icon: '⚽', label: 'Autogol', cls: 'ev-own-goal' };
+    case 'MISSED_PENALTY':
+      return { icon: '❌', label: 'Penal fallado', cls: 'ev-red' };
     case 'YELLOW_CARD':
       return { icon: '🟨', label: 'Amarilla', cls: 'ev-yellow' };
     case 'SECOND_YELLOW':
@@ -57,6 +69,7 @@ function formatResultLetter(res: string): { letter: string; cls: string; label: 
 export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCenterModalProps) {
   const [detail, setDetail] = useState<MatchDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<CenterTab>(
     isUpcoming(match.status) ? 'preview' : 'stats'
@@ -69,6 +82,8 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const loadedMatchIdRef = useRef<number | null>(null);
+  const missingGoalRetriesRef = useRef<{ key: string; count: number }>({ key: '', count: 0 });
 
   const requestClose = useCallback(() => {
     if (isClosing) return;
@@ -101,39 +116,98 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
     }
   }, []);
 
-  const loadDetails = useCallback((signal: AbortSignal) => {
-    setLoading(true);
-    setError(null);
+  const loadDetails = useCallback((signal: AbortSignal, silent: boolean) => {
+    if (silent) {
+      setIsRefreshing(true);
+    } else {
+      setLoading(true);
+      setError(null);
+    }
     void footballApi
       .getMatchDetails(match.id, { signal })
       .then((data) => {
         if (signal.aborted) return;
         setDetail(data);
-        setActiveTab((prev) => {
-          if (isUpcoming(match.status) && data.events.length === 0 && data.statCategories.length === 0) {
+        setError(null);
+        const isFirstLoadForMatch = loadedMatchIdRef.current !== match.id;
+        loadedMatchIdRef.current = match.id;
+        if (!silent || isFirstLoadForMatch) {
+          setActiveTab((prev) => {
+            if (isUpcoming(match.status) && data.events.length === 0 && data.statCategories.length === 0) {
+              return 'preview';
+            }
+            if (prev === 'preview' && data.events.length > 0) return 'timeline';
+            if (data.statCategories.length > 0) return 'stats';
+            if (data.events.length > 0) return 'timeline';
+            if (data.lineups.length > 0) return 'lineups';
             return 'preview';
-          }
-          if (prev === 'preview' && data.events.length > 0) return 'timeline';
-          if (data.statCategories.length > 0) return 'stats';
-          if (data.events.length > 0) return 'timeline';
-          if (data.lineups.length > 0) return 'lineups';
-          return 'preview';
-        });
+          });
+        }
       })
       .catch((err) => {
         if (signal.aborted || isAbortError(err)) return;
-        setError(err instanceof Error ? err.message : 'No se pudo cargar el detalle del partido.');
+        if (!silent || loadedMatchIdRef.current !== match.id) {
+          setError(err instanceof Error ? err.message : 'No se pudo cargar el detalle del partido.');
+        }
       })
       .finally(() => {
-        if (!signal.aborted) setLoading(false);
+        if (signal.aborted) return;
+        if (silent) {
+          setIsRefreshing(false);
+        } else {
+          setLoading(false);
+        }
       });
   }, [match.id, match.status]);
 
   useEffect(() => {
+    if (loadedMatchIdRef.current !== match.id) {
+      loadedMatchIdRef.current = null;
+      setDetail(null);
+    }
+    const isSameMatchLoaded = loadedMatchIdRef.current === match.id;
     const controller = new AbortController();
-    loadDetails(controller.signal);
+    loadDetails(controller.signal, isSameMatchLoaded);
     return () => controller.abort();
-  }, [loadDetails, reloadNonce]);
+  }, [loadDetails, match.id, match.homeScore, match.awayScore, match.status, reloadNonce]);
+
+  useEffect(() => {
+    if (match.status !== 'IN_PLAY' && match.status !== 'PAUSED') {
+      return;
+    }
+    const timerId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setReloadNonce((n) => n + 1);
+      }
+    }, 30_000);
+    return () => window.clearInterval(timerId);
+  }, [match.status]);
+
+  useEffect(() => {
+    if (!detail || detail.match.id !== match.id) {
+      return;
+    }
+    if (match.status !== 'IN_PLAY' && match.status !== 'PAUSED' && match.status !== 'FINISHED') {
+      return;
+    }
+    const expectedGoals = (match.homeScore ?? 0) + (match.awayScore ?? 0);
+    const recordedGoals = countGoalEvents(detail.events);
+    if (expectedGoals <= recordedGoals) {
+      return;
+    }
+    const scoreKey = `${match.id}:${match.status}:${match.homeScore ?? '-'}:${match.awayScore ?? '-'}`;
+    if (missingGoalRetriesRef.current.key !== scoreKey) {
+      missingGoalRetriesRef.current = { key: scoreKey, count: 0 };
+    }
+    if (missingGoalRetriesRef.current.count >= 3) {
+      return;
+    }
+    const timerId = window.setTimeout(() => {
+      missingGoalRetriesRef.current.count += 1;
+      setReloadNonce((n) => n + 1);
+    }, 10_000);
+    return () => window.clearTimeout(timerId);
+  }, [detail, match.id, match.status, match.homeScore, match.awayScore]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -188,6 +262,11 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
   const isLive = liveMatch.status === 'IN_PLAY' || liveMatch.status === 'PAUSED';
   const hasScore = liveMatch.homeScore != null && liveMatch.awayScore != null;
   const statusBadge = getMatchStatusBadge(liveMatch, nowMs);
+  const expectedGoals = (liveMatch.homeScore ?? 0) + (liveMatch.awayScore ?? 0);
+  const hasMissingGoalEvents =
+    detail != null &&
+    detail.match.id === liveMatch.id &&
+    expectedGoals > countGoalEvents(detail.events);
 
   const tabs: { key: CenterTab; label: string; count?: number }[] = [
     { key: 'stats', label: 'Estadísticas' },
@@ -223,11 +302,12 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
               {liveMatch.matchday ? ` · Jornada ${liveMatch.matchday}` : ''}
             </span>
             <div className="mc-header-actions">
-              {isLive && (
+              {(isLive || hasMissingGoalEvents) && (
                 <button
                   type="button"
                   className="mc-icon-btn"
-                  title="Actualizar estadísticas"
+                  title="Actualizar estadísticas y eventos"
+                  disabled={isRefreshing}
                   onClick={() => setReloadNonce((n) => n + 1)}
                 >
                   ↻
@@ -419,6 +499,7 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
                               {ev.primaryPlayer ?? badge.label}
                               {ev.type === 'PENALTY_GOAL' && ' (P)'}
                               {ev.type === 'OWN_GOAL' && ' (AG)'}
+                              {ev.type === 'MISSED_PENALTY' && ' (Penal fallado)'}
                             </strong>
                             {ev.secondaryPlayer && (
                               <small>
