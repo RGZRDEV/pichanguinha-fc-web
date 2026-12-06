@@ -4,15 +4,18 @@
 
 ## Estado Actual
 
-- **Última actualización:** 2026-12-02 (desde macOS)
+- **Última actualización:** 2026-12-06 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.5.4`**
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`
-- **Último hito:** Release **`v0.5.4`** desplegada a `main` añadiendo etiquetas relativas de inicio de partido (`Próximo a iniciar`, `En X min`, `Hoy · HH:mm`, `Mañana · HH:mm`) con reloj compartido `useNowTick`, unificación de badges entre `MatchCard` y `MatchCenterModal` y `17/17` tests en verde.
+  - Última release estable en `main`: **`v0.5.5`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`
+- **Último hito:** Release **`v0.5.5`** desplegada a `main` corrigiendo el auto-refresco silencioso de eventos en `MatchCenterModal` ante cambios de marcador/estado por SSE (sin perder la pestaña `Eventos`), reintento automático si faltan goles y soporte para `MISSED_PENALTY` (`19/19` tests en verde).
 
 ## Completado Recientemente
 
+- **`v0.5.5` — Auto-refresco silencioso de eventos en Centro del Partido (`fix/live-match-events-refresh`):**
+  - `src/components/MatchCenterModal.tsx` + `src/types/football.ts`: recarga silenciosa al cambiar marcador/estado, polling cada 30 s en vivo, reintento automático cada 10 s si `homeScore + awayScore` supera los eventos de gol registrados, y mapeo de `MISSED_PENALTY`.
+  - `src/components/MatchCenterModal.test.tsx`: pruebas de refresco al cambiar marcador preservando pestaña `Eventos` y renderizado de `MISSED_PENALTY` (`npm run lint`, `19/19` tests y `npm run build` ✅).
 - **`v0.5.4` — Etiquetas relativas de inicio de partido (`feat/relative-match-kickoff-labels`):**
   - `src/utils/matchSchedule.ts` + `src/hooks/useNowTick.ts` + integración en `App.tsx`, `MatchCard.tsx`, `MatchCenterModal.tsx` y `App.css`.
   - Cobertura unitaria y de componente en `matchSchedule.test.ts` y `MatchCard.test.tsx` (`npm run lint`, `17/17` tests y `npm run build` ✅).

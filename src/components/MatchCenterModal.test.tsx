@@ -94,4 +94,92 @@ describe('MatchCenterModal', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
   });
+
+  it('silently refreshes details on score change and preserves active Eventos tab', async () => {
+    const initialMatch: Match = {
+      ...sampleMatch,
+      id: 266,
+      homeScore: 0,
+      awayScore: 0,
+      minute: 70,
+    };
+    const initialDetail: MatchDetail = {
+      ...sampleDetail,
+      match: initialMatch,
+      events: [],
+    };
+    const goalMatch: Match = {
+      ...initialMatch,
+      homeScore: 1,
+      minute: 74,
+    };
+    const updatedDetail: MatchDetail = {
+      ...sampleDetail,
+      match: goalMatch,
+      events: [
+        {
+          type: 'GOAL',
+          clock: "74'",
+          period: 2,
+          side: 'home',
+          primaryPlayer: 'Julián Brea',
+          secondaryPlayer: null,
+          detail: 'Normal Goal',
+        },
+      ],
+    };
+
+    const getDetailsSpy = vi
+      .spyOn(footballApi, 'getMatchDetails')
+      .mockResolvedValueOnce(initialDetail)
+      .mockResolvedValueOnce(updatedDetail);
+
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <MatchCenterModal match={initialMatch} standings={[]} onClose={vi.fn()} />
+    );
+
+    expect(await screen.findByText(/Emirates Stadium/)).toBeInTheDocument();
+
+    const eventosTab = screen.getByRole('tab', { name: /Eventos/i });
+    await user.click(eventosTab);
+    expect(eventosTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText(/Aún no hay eventos registrados/i)).toBeInTheDocument();
+
+    // SSE goal arrives -> score changes from 0-0 to 1-0
+    rerender(<MatchCenterModal match={goalMatch} standings={[]} onClose={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(getDetailsSpy).toHaveBeenCalledTimes(2);
+    });
+    expect(await screen.findByText('Julián Brea')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Eventos/i })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('renders MISSED_PENALTY distinctly from PENALTY_GOAL', async () => {
+    const detailWithMissedPenalty: MatchDetail = {
+      ...sampleDetail,
+      events: [
+        {
+          type: 'MISSED_PENALTY',
+          clock: "40'",
+          period: 1,
+          side: 'away',
+          primaryPlayer: 'A. Vidal',
+          secondaryPlayer: null,
+          detail: 'Missed Penalty',
+        },
+      ],
+    };
+    vi.spyOn(footballApi, 'getMatchDetails').mockResolvedValueOnce(detailWithMissedPenalty);
+
+    const user = userEvent.setup();
+    render(<MatchCenterModal match={sampleMatch} standings={[]} onClose={vi.fn()} />);
+
+    expect(await screen.findByText(/Emirates Stadium/)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /Eventos/i }));
+
+    expect(screen.getByText(/A\. Vidal \(Penal fallado\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/A\. Vidal \(P\)/)).not.toBeInTheDocument();
+  });
 });
