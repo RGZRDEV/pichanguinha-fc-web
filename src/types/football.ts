@@ -125,6 +125,7 @@ export interface TimelineEvent {
     | 'GOAL'
     | 'PENALTY_GOAL'
     | 'OWN_GOAL'
+    | 'MISSED_PENALTY'
     | 'YELLOW_CARD'
     | 'SECOND_YELLOW'
     | 'RED_CARD'

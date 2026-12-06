@@ -2,6 +2,15 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.5.5] - 2026-12-06
+
+### Fixed
+- **Actualización automática de eventos en vivo en `MatchCenterModal`:**
+  - Al cambiar `homeScore`, `awayScore` o `status` vía SSE, el modal realiza un refresco silencioso de `/api/v1/matches/{id}/details` sin borrar los datos visibles ni resetear la pestaña activa (si estás viendo **Eventos**, permaneces en **Eventos** y el gol aparece al instante).
+  - Agrega refresco periódico cada 30 s en partidos en vivo (cuando la pestaña del navegador está visible) y hasta 3 reintentos automáticos cada 10 s cuando `homeScore + awayScore` supera los eventos de gol registrados (`GOAL`, `PENALTY_GOAL`, `OWN_GOAL`), mostrando también el botón `↻` cuando falten goles en un partido recién finalizado.
+  - Soporte explícito para eventos `MISSED_PENALTY` (diferenciado visualmente de `PENALTY_GOAL` con `(Penal fallado)`).
+  - Cobertura añadida en `src/components/MatchCenterModal.test.tsx` (`19/19` tests en verde).
+
 ## [0.5.4] - 2026-12-02
 
 ### Added
