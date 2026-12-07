@@ -1,10 +1,11 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppPageLayout } from '../components/layout/AppPageLayout';
 import { useAuth } from '../context/AuthContext';
 import { ROUTES } from '../routes/paths';
 import { authApi } from '../services/authApi';
-import type { SessionInfo } from '../types/auth';
+import type { SessionInfo, TwoFactorSetupResponse } from '../types/auth';
 
 const COMPETITION_OPTIONS = [
   { code: '', label: 'Sin preferencia' },
@@ -88,11 +89,42 @@ export function ProfilePage() {
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [closingAll, setClosingAll] = useState(false);
 
+  // Verificación en dos pasos (2FA TOTP)
+  const [totpEnabled, setTotpEnabled] = useState(user?.totpEnabled ?? false);
+  const [remainingRecoveryCodes, setRemainingRecoveryCodes] = useState<number | null>(null);
+  const [totpSetup, setTotpSetup] = useState<TwoFactorSetupResponse | null>(null);
+  const [totpQrDataUrl, setTotpQrDataUrl] = useState<string | null>(null);
+  const [totpVerifyCode, setTotpVerifyCode] = useState('');
+  const [totpManagePassword, setTotpManagePassword] = useState('');
+  const [totpManageCode, setTotpManageCode] = useState('');
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [totpBusy, setTotpBusy] = useState(false);
+  const [totpMessage, setTotpMessage] = useState<{ text: string; isError: boolean } | null>(null);
+
   useEffect(() => {
     setDisplayName(user?.displayName ?? '');
     setPreferredCompetitionCode(user?.preferredCompetitionCode ?? '');
     setBio(user?.bio ?? '');
-  }, [user?.displayName, user?.preferredCompetitionCode, user?.bio]);
+    setTotpEnabled(user?.totpEnabled ?? false);
+  }, [user?.displayName, user?.preferredCompetitionCode, user?.bio, user?.totpEnabled]);
+
+  useEffect(() => {
+    if (!authConfigured) return;
+    let cancelled = false;
+    void authApi
+      .getTwoFactorStatus()
+      .then((res) => {
+        if (cancelled) return;
+        setTotpEnabled(res.totpEnabled);
+        setRemainingRecoveryCodes(res.remainingRecoveryCodes);
+      })
+      .catch(() => {
+        // Fallback silencioso al valor conocido en user.totpEnabled
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authConfigured]);
 
   const loadSessions = useCallback(async () => {
     if (!authConfigured) {
@@ -214,6 +246,136 @@ export function ProfilePage() {
       navigate(ROUTES.LOGIN, { replace: true });
     } finally {
       setClosingAll(false);
+    }
+  };
+
+  const handleStartTwoFactorSetup = async () => {
+    setTotpBusy(true);
+    setTotpMessage(null);
+    setRecoveryCodes(null);
+    try {
+      const setup = await authApi.setupTwoFactor();
+      const qrDataUrl = await QRCode.toDataURL(setup.otpauthUri, { width: 200, margin: 2 });
+      setTotpSetup(setup);
+      setTotpQrDataUrl(qrDataUrl);
+      setTotpVerifyCode('');
+    } catch (err) {
+      setTotpMessage({
+        text: err instanceof Error ? err.message : 'No se pudo iniciar la configuración de 2FA.',
+        isError: true,
+      });
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+
+  const handleEnableTwoFactor = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!totpVerifyCode.trim()) {
+      setTotpMessage({ text: 'Ingresa el código de 6 dígitos generado por tu app.', isError: true });
+      return;
+    }
+    setTotpBusy(true);
+    setTotpMessage(null);
+    try {
+      const res = await authApi.enableTwoFactor(totpVerifyCode.trim());
+      setTotpEnabled(res.totpEnabled);
+      setRemainingRecoveryCodes(res.recoveryCodes.length);
+      setRecoveryCodes(res.recoveryCodes);
+      setTotpSetup(null);
+      setTotpQrDataUrl(null);
+      setTotpVerifyCode('');
+      if (user) {
+        updateUserProfile({ ...user, totpEnabled: true });
+      }
+      setTotpMessage({
+        text: 'Verificación en dos pasos activada. Guarda tus códigos de respaldo en un lugar seguro.',
+        isError: false,
+      });
+    } catch (err) {
+      setTotpMessage({
+        text: err instanceof Error ? err.message : 'Código TOTP inválido o expirado.',
+        isError: true,
+      });
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+
+  const handleRegenerateRecoveryCodes = async () => {
+    if (!totpManagePassword || !totpManageCode.trim()) {
+      setTotpMessage({
+        text: 'Ingresa tu contraseña de cuenta y un código TOTP o de respaldo para regenerar.',
+        isError: true,
+      });
+      return;
+    }
+    setTotpBusy(true);
+    setTotpMessage(null);
+    try {
+      const res = await authApi.regenerateRecoveryCodes({
+        currentPassword: totpManagePassword,
+        code: totpManageCode.trim(),
+      });
+      setRecoveryCodes(res.recoveryCodes);
+      setRemainingRecoveryCodes(res.recoveryCodes.length);
+      setTotpManageCode('');
+      setTotpMessage({
+        text: 'Se generaron 8 nuevos códigos de respaldo. Los anteriores quedaron invalidados.',
+        isError: false,
+      });
+    } catch (err) {
+      setTotpMessage({
+        text: err instanceof Error ? err.message : 'No se pudieron regenerar los códigos.',
+        isError: true,
+      });
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+
+  const handleDisableTwoFactor = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!totpManagePassword || !totpManageCode.trim()) {
+      setTotpMessage({
+        text: 'Ingresa tu contraseña de cuenta y un código TOTP o de respaldo para desactivar 2FA.',
+        isError: true,
+      });
+      return;
+    }
+    setTotpBusy(true);
+    setTotpMessage(null);
+    try {
+      await authApi.disableTwoFactor({
+        currentPassword: totpManagePassword,
+        code: totpManageCode.trim(),
+      });
+      setTotpEnabled(false);
+      setRemainingRecoveryCodes(0);
+      setRecoveryCodes(null);
+      setTotpManagePassword('');
+      setTotpManageCode('');
+      if (user) {
+        updateUserProfile({ ...user, totpEnabled: false });
+      }
+      setTotpMessage({ text: 'Verificación en dos pasos desactivada.', isError: false });
+    } catch (err) {
+      setTotpMessage({
+        text: err instanceof Error ? err.message : 'No se pudo desactivar 2FA.',
+        isError: true,
+      });
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+
+  const handleCopyRecoveryCodes = async () => {
+    if (!recoveryCodes || recoveryCodes.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(recoveryCodes.join('\n'));
+      setTotpMessage({ text: 'Códigos de respaldo copiados al portapapeles.', isError: false });
+    } catch {
+      setTotpMessage({ text: 'No se pudo copiar automáticamente; guárdalos manualmente.', isError: true });
     }
   };
 
@@ -372,6 +534,175 @@ export function ProfilePage() {
           </div>
         </section>
       </div>
+
+      <section className="info-panel">
+        <div className="info-panel-head">
+          <div>
+            <h2>Verificación en dos pasos (2FA)</h2>
+            <p className="info-panel-copy">
+              Protege tu cuenta con códigos temporales RFC 6238 compatibles con Google Authenticator,
+              1Password o Authy.
+            </p>
+          </div>
+          <span className={`status-pill ${totpEnabled ? 'is-active' : 'is-disabled'}`}>
+            {totpEnabled ? 'Activa (TOTP)' : 'Desactivada'}
+          </span>
+        </div>
+
+        {totpMessage && (
+          <div
+            className={totpMessage.isError ? 'auth-error' : 'auth-success'}
+            role={totpMessage.isError ? 'alert' : 'status'}
+          >
+            {totpMessage.text}
+          </div>
+        )}
+
+        {recoveryCodes && recoveryCodes.length > 0 && (
+          <div className="recovery-codes-panel">
+            <div className="info-panel-head">
+              <div>
+                <strong>Tus 8 códigos de respaldo (uso único)</strong>
+                <p className="info-panel-copy">
+                  Guárdalos ahora: no volverán a mostrarse completos si recargas la página.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="account-btn subtle"
+                onClick={() => void handleCopyRecoveryCodes()}
+              >
+                Copiar códigos
+              </button>
+            </div>
+            <div className="recovery-codes-grid">
+              {recoveryCodes.map((code) => (
+                <code key={code} className="recovery-code-pill">
+                  {code}
+                </code>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!authConfigured ? (
+          <div className="auth-notice" role="status">
+            Configura <code>VITE_AUTH_API_BASE_URL</code> para activar la verificación 2FA en{' '}
+            <code>pichanguinha-auth</code>.
+          </div>
+        ) : !totpEnabled ? (
+          totpSetup ? (
+            <div className="totp-setup-box">
+              <div className="totp-qr-column">
+                {totpQrDataUrl && (
+                  <img
+                    src={totpQrDataUrl}
+                    alt="Código QR para configurar autenticación 2FA"
+                    className="totp-qr-img"
+                    width={200}
+                    height={200}
+                  />
+                )}
+              </div>
+              <div className="totp-setup-details">
+                <p className="info-panel-copy">
+                  Escanea el QR con tu aplicación autenticadora o ingresa esta clave manualmente:
+                </p>
+                <div className="totp-secret-box">
+                  <code className="totp-secret-code">{totpSetup.secret}</code>
+                </div>
+                <form className="auth-form" onSubmit={(e) => void handleEnableTwoFactor(e)} noValidate>
+                  <div className="field-group">
+                    <label htmlFor="totp-enable-code">Código de 6 dígitos de tu app</label>
+                    <input
+                      id="totp-enable-code"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder="123456"
+                      value={totpVerifyCode}
+                      onChange={(e) => setTotpVerifyCode(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="info-panel-actions">
+                    <button type="submit" className="account-btn primary" disabled={totpBusy}>
+                      {totpBusy ? 'Verificando...' : 'Activar 2FA'}
+                    </button>
+                    <button
+                      type="button"
+                      className="account-btn subtle"
+                      disabled={totpBusy}
+                      onClick={() => {
+                        setTotpSetup(null);
+                        setTotpQrDataUrl(null);
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          ) : (
+            <div className="info-panel-actions">
+              <button
+                type="button"
+                className="account-btn primary"
+                disabled={totpBusy}
+                onClick={() => void handleStartTwoFactorSetup()}
+              >
+                {totpBusy ? 'Generando secreto...' : 'Configurar 2FA'}
+              </button>
+            </div>
+          )
+        ) : (
+          <form className="auth-form" onSubmit={(e) => void handleDisableTwoFactor(e)} noValidate>
+            {remainingRecoveryCodes != null && (
+              <p className="info-panel-copy">
+                Códigos de respaldo disponibles: <strong>{remainingRecoveryCodes}</strong>
+              </p>
+            )}
+            <div className="totp-actions-grid">
+              <div className="field-group">
+                <label htmlFor="totp-manage-password">Contraseña de tu cuenta</label>
+                <input
+                  id="totp-manage-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={totpManagePassword}
+                  onChange={(e) => setTotpManagePassword(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field-group">
+                <label htmlFor="totp-manage-code">Código TOTP o de respaldo</label>
+                <input
+                  id="totp-manage-code"
+                  type="text"
+                  placeholder="123456 o ABCD-EFGH"
+                  value={totpManageCode}
+                  onChange={(e) => setTotpManageCode(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+            <div className="info-panel-actions">
+              <button
+                type="button"
+                className="account-btn subtle"
+                disabled={totpBusy}
+                onClick={() => void handleRegenerateRecoveryCodes()}
+              >
+                Regenerar códigos de respaldo
+              </button>
+              <button type="submit" className="account-btn danger" disabled={totpBusy}>
+                {totpBusy ? 'Procesando...' : 'Desactivar 2FA'}
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
 
       <section className="info-panel">
         <div className="info-panel-head">
