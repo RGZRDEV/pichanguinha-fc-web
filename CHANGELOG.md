@@ -2,6 +2,15 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.7.0] - 2026-12-06
+
+### Added
+- **Integración completa de cuentas, perfil, sesiones activas y administración (`feat/auth-ui-integration`):**
+  - **`src/pages/ProfilePage.tsx`:** edición de perfil (`displayName`, `preferredCompetitionCode`, `bio`), cambio de contraseña con validación de fortaleza y panel en vivo de **sesiones activas** (resumen de dispositivo/navegador, IP, fecha de expiración, revocación individual y cierre global `logoutAll`).
+  - **`src/pages/AdminUsersPage.tsx`:** tabla paginada para rol `ADMIN` con búsqueda por correo/usuario/nombre, cambio de rol (`USER` ↔ `ADMIN`) y activación/suspensión de cuentas (protegiendo contra auto-suspensión).
+  - **`src/services/authApi.ts` & `src/context/AuthContext.tsx`:** soporte completo para `/v1/me/**`, `/v1/admin/users/**` y `/v1/auth/logout-all`, con refresco silencioso en `401` y lectura dinámica de `VITE_AUTH_API_BASE_URL`.
+  - **Cobertura de pruebas (`30/30` en verde):** nuevos tests en `src/services/authApi.test.ts`, `src/pages/ProfilePage.test.tsx` y `src/pages/AdminUsersPage.test.tsx`.
+
 ## [0.6.0] - 2026-12-06
 
 ### Added
