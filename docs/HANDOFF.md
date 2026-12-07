@@ -7,12 +7,14 @@
 - **Última actualización:** 2026-12-06 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.8.0`**
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`, `feat/favorites-integration`
-- **Último hito:** Release **`v0.8.0`** desplegada a `main` completando la **Fase 4**: `/favoritos` conectado al Resource Server `pichanguinha-fc` con buscador de equipos, agenda de partidos favoritos y botones `★` en `StandingsTable` y `MatchCenterModal` (`31/31` tests en verde).
+  - Última release estable en `main`: **`v0.9.0`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`, `feat/favorites-integration`, `feat/recovery-and-2fa-ui`
+- **Último hito:** Release **`v0.9.0`** desplegada a `main` completando la **Fase 5**: UI de 2FA TOTP en `/perfil` con QR generado en cliente (`qrcode`), 8 códigos de respaldo, desafío 2FA en `/login` y recuperación de contraseña en `/forgot-password` + `/reset-password` (`33/33` tests en verde).
 
 ## Completado Recientemente
 
+- **`v0.9.0` — Recuperación de contraseña y 2FA TOTP (`feat/recovery-and-2fa-ui`):**
+  - `src/pages/ProfilePage.tsx`, `src/pages/LoginPage.tsx`, `src/pages/ResetPasswordPage.tsx`, `src/services/authApi.ts`, `src/types/auth.ts`: flujo completo de activación/desactivación 2FA, QR en cliente, códigos de respaldo y validación en login (`npm run lint`, `33/33` tests y `npm run build` ✅).
 - **`v0.8.0` — Integración de Favoritos y botones `★` (`feat/favorites-integration`):**
   - `src/services/api.ts` + `src/context/AuthContext.tsx`: endpoints `/teams` y `/me/favorites/**` con Bearer JWT RS256, retry tras refresh `401` y actualización optimista en `toggleFavoriteTeam`.
   - `src/pages/FavoritesPage.tsx`, `src/components/StandingsTable.tsx`, `src/components/MatchCenterModal.tsx`: vista completa de favoritos y botones `★` visibles con sesión activa (`npm run lint`, `31/31` tests y `npm run build` ✅).
@@ -40,14 +42,14 @@
 
 ## En Progreso / Pendientes Priorizados
 
-### P0 — Próximo Hito Funcional (Fase 5)
-- **Recuperación de contraseña + 2FA TOTP en `pichanguinha-auth` y `pichanguinha-fc-web`:**
-  - `LoggingEmailSender` en desarrollo + `ResendEmailSender` en producción, `TotpService` AES-256-GCM y QR TOTP generado en cliente (`qrcode`).
-  - Al desplegar `pichanguinha-auth` en Railway, añadir en `vercel.json` (antes de `/(.*) -> /index.html`):
+### P0 — Próximo Hito (Despliegue de `pichanguinha-auth` en Producción)
+- **Despliegue en Railway + Proxy en Vercel:**
+  - Desplegar `RGZRDEV/pichanguinha-auth` en Railway con PostgreSQL aislado y variables estáticas (`APP_JWT_PRIVATE_KEY_PEM`, `APP_TOTP_ENCRYPTION_KEY`, `APP_MAIL_PROVIDER=resend` + `APP_MAIL_RESEND_API_KEY`).
+  - Configurar `APP_AUTH_JWKS_URL` en `pichanguinha-fc` (Railway) y añadir en `vercel.json` (antes de `/(.*) -> /index.html`):
     ```json
     { "source": "/auth-api/:path*", "destination": "https://<tu-pichanguinha-auth>.up.railway.app/api/:path*" }
     ```
-    y configurar `VITE_AUTH_API_BASE_URL=/auth-api` en Vercel.
+    junto a `VITE_AUTH_API_BASE_URL=/auth-api` en Vercel.
 
 ## Decisiones Técnicas Vigentes
 

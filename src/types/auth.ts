@@ -78,3 +78,29 @@ export interface PageResponse<T> {
   totalItems: number;
   totalPages: number;
 }
+
+export interface TwoFactorStatus {
+  totpEnabled: boolean;
+  remainingRecoveryCodes: number;
+}
+
+export interface TwoFactorSetupResponse {
+  secret: string;
+  otpauthUri: string;
+  issuer: string;
+  accountName: string;
+}
+
+export interface TwoFactorEnableResponse {
+  totpEnabled: boolean;
+  recoveryCodes: string[];
+}
+
+export interface RecoveryCodesResponse {
+  recoveryCodes: string[];
+}
+
+export interface TwoFactorActionPayload {
+  currentPassword: string;
+  code: string;
+}

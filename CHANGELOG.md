@@ -2,6 +2,15 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.9.0] - 2026-12-06
+
+### Added
+- **Recuperación de contraseña y Verificación en Dos Pasos (2FA TOTP) con QR en cliente (`feat/recovery-and-2fa-ui`):**
+  - **`src/pages/ProfilePage.tsx`:** panel interactivo completo de **Verificación en dos pasos (2FA)** con generación local del código QR (`qrcode`) desde la URI `otpauth://`, visualización de clave manual Base32, activación con código de 6 dígitos, presentación y copia de los **8 códigos de respaldo**, regeneración de códigos y desactivación protegida por contraseña + código.
+  - **`src/services/authApi.ts` & `src/types/auth.ts`:** endpoints `/v1/me/2fa/{status,setup,enable,disable,recovery-codes/regenerate}`.
+  - **`src/pages/LoginPage.tsx` & `src/pages/ResetPasswordPage.tsx`:** soporte cómodo en escritorio y móvil para códigos TOTP o códigos de respaldo (`ABCD-EFGH`) en el paso 2FA de `/login`, y guía explícita de requisitos de contraseña en `/reset-password`.
+  - **Cobertura (`33/33` tests en verde):** nuevo test `src/pages/TwoFactorAndRecovery.test.tsx` + `npm run lint` y `npm run build` limpios.
+
 ## [0.8.0] - 2026-12-06
 
 ### Added

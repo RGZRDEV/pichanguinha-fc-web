@@ -96,9 +96,9 @@ export function LoginPage() {
               <input
                 id="login-2fa-code"
                 type="text"
-                inputMode="numeric"
+                inputMode="text"
                 autoComplete="one-time-code"
-                placeholder="123456"
+                placeholder="123456 o ABCD-EFGH"
                 value={twoFactorCode}
                 onChange={(e) => setTwoFactorCode(e.target.value)}
                 required
