@@ -82,6 +82,9 @@ export function ResetPasswordPage() {
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
               />
+              <small className="auth-helper">
+                Usa al menos 10 caracteres, incluyendo mayúscula, minúscula y número o símbolo.
+              </small>
             </div>
 
             <div className="field-group">

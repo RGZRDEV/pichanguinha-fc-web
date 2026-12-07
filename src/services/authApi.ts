@@ -5,7 +5,12 @@ import type {
   LoginPayload,
   PageResponse,
   RegisterPayload,
+  RecoveryCodesResponse,
   SessionInfo,
+  TwoFactorActionPayload,
+  TwoFactorEnableResponse,
+  TwoFactorSetupResponse,
+  TwoFactorStatus,
   TwoFactorVerifyPayload,
   UpdateProfilePayload,
   UserProfile,
@@ -283,6 +288,33 @@ export const authApi = {
   revokeSession: (sessionId: string) =>
     authFetchJson<void>(`/v1/me/sessions/${encodeURIComponent(sessionId)}`, {
       method: 'DELETE',
+      attachBearer: true,
+    }),
+  getTwoFactorStatus: () =>
+    authFetchJson<TwoFactorStatus>('/v1/me/2fa/status', {
+      attachBearer: true,
+    }),
+  setupTwoFactor: () =>
+    authFetchJson<TwoFactorSetupResponse>('/v1/me/2fa/setup', {
+      method: 'POST',
+      attachBearer: true,
+    }),
+  enableTwoFactor: (code: string) =>
+    authFetchJson<TwoFactorEnableResponse>('/v1/me/2fa/enable', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+      attachBearer: true,
+    }),
+  disableTwoFactor: (payload: TwoFactorActionPayload) =>
+    authFetchJson<void>('/v1/me/2fa/disable', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      attachBearer: true,
+    }),
+  regenerateRecoveryCodes: (payload: TwoFactorActionPayload) =>
+    authFetchJson<RecoveryCodesResponse>('/v1/me/2fa/recovery-codes/regenerate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
       attachBearer: true,
     }),
   listAdminUsers: (params?: { page?: number; size?: number; q?: string }) => {
