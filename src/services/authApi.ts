@@ -1,16 +1,26 @@
 import type {
+  AdminUserRow,
   AuthTokenResponse,
+  ChangePasswordPayload,
   LoginPayload,
+  PageResponse,
   RegisterPayload,
+  SessionInfo,
   TwoFactorVerifyPayload,
+  UpdateProfilePayload,
+  UserProfile,
+  UserRole,
 } from '../types/auth';
 import { ApiError } from './api';
 
-export const AUTH_API_BASE_URL =
-  import.meta.env.VITE_AUTH_API_BASE_URL?.replace(/\/$/, '') || '';
+export function getAuthApiBaseUrl(): string {
+  return import.meta.env.VITE_AUTH_API_BASE_URL?.replace(/\/$/, '') || '';
+}
+
+export const AUTH_API_BASE_URL = getAuthApiBaseUrl();
 
 export function isAuthServiceConfigured(): boolean {
-  return AUTH_API_BASE_URL.length > 0;
+  return getAuthApiBaseUrl().length > 0;
 }
 
 const AUTH_REQUEST_TIMEOUT_MS = 12_000;
@@ -30,13 +40,15 @@ export function clearAccessToken(): void {
   inMemoryAccessToken = null;
 }
 
-function assertAuthConfigured(): void {
-  if (!isAuthServiceConfigured()) {
+function assertAuthConfigured(): string {
+  const baseUrl = getAuthApiBaseUrl();
+  if (!baseUrl) {
     throw new ApiError(
       'El servicio de cuentas (pichanguinha-auth) aún está en despliegue. Pronto podrás iniciar sesión.',
       { status: 503 }
     );
   }
+  return baseUrl;
 }
 
 async function extractProblemMessage(response: Response): Promise<{
@@ -76,7 +88,7 @@ async function authFetchJson<T>(
   path: string,
   init?: RequestInit & { attachBearer?: boolean; skipAutoRefresh?: boolean }
 ): Promise<T> {
-  assertAuthConfigured();
+  const baseUrl = assertAuthConfigured();
 
   const { attachBearer = false, skipAutoRefresh = false, ...restInit } = init ?? {};
   const controller = new AbortController();
@@ -92,7 +104,7 @@ async function authFetchJson<T>(
       headers.set('Authorization', `Bearer ${bearerToken}`);
     }
 
-    return fetch(`${AUTH_API_BASE_URL}${path}`, {
+    return fetch(`${baseUrl}${path}`, {
       ...restInit,
       headers,
       credentials: 'include',
@@ -224,6 +236,18 @@ export const authApi = {
       clearAccessToken();
     }
   },
+  logoutAll: async () => {
+    try {
+      if (isAuthServiceConfigured()) {
+        await authFetchJson<void>('/v1/auth/logout-all', {
+          method: 'POST',
+          attachBearer: true,
+        });
+      }
+    } finally {
+      clearAccessToken();
+    }
+  },
   forgotPassword: (email: string) =>
     authFetchJson<{ message?: string }>('/v1/auth/forgot-password', {
       method: 'POST',
@@ -235,5 +259,53 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify({ token, newPassword }),
       skipAutoRefresh: true,
+    }),
+  getProfile: () =>
+    authFetchJson<UserProfile>('/v1/me/profile', {
+      attachBearer: true,
+    }),
+  updateProfile: (payload: UpdateProfilePayload) =>
+    authFetchJson<UserProfile>('/v1/me/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+      attachBearer: true,
+    }),
+  changePassword: (payload: ChangePasswordPayload) =>
+    authFetchJson<void>('/v1/me/password', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+      attachBearer: true,
+    }),
+  listSessions: () =>
+    authFetchJson<SessionInfo[]>('/v1/me/sessions', {
+      attachBearer: true,
+    }),
+  revokeSession: (sessionId: string) =>
+    authFetchJson<void>(`/v1/me/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+      attachBearer: true,
+    }),
+  listAdminUsers: (params?: { page?: number; size?: number; q?: string }) => {
+    const query = new URLSearchParams();
+    query.set('page', String(params?.page ?? 0));
+    query.set('size', String(params?.size ?? 10));
+    if (params?.q && params.q.trim().length > 0) {
+      query.set('q', params.q.trim());
+    }
+    return authFetchJson<PageResponse<AdminUserRow>>(`/v1/admin/users?${query.toString()}`, {
+      attachBearer: true,
+    });
+  },
+  updateAdminUserRole: (userId: string, role: UserRole) =>
+    authFetchJson<AdminUserRow>(`/v1/admin/users/${encodeURIComponent(userId)}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+      attachBearer: true,
+    }),
+  updateAdminUserStatus: (userId: string, enabled: boolean) =>
+    authFetchJson<AdminUserRow>(`/v1/admin/users/${encodeURIComponent(userId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ enabled }),
+      attachBearer: true,
     }),
 };

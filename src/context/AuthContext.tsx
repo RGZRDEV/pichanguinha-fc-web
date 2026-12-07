@@ -39,7 +39,9 @@ export interface AuthContextValue {
   verifyTwoFactor: (payload: TwoFactorVerifyPayload) => Promise<AuthTokenResponse>;
   register: (payload: RegisterPayload) => Promise<AuthTokenResponse>;
   logout: () => Promise<void>;
+  logoutAll: () => Promise<void>;
   refreshSession: () => Promise<AuthTokenResponse | null>;
+  updateUserProfile: (updated: UserProfile) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -141,6 +143,17 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
     setStatus('anonymous');
   }, []);
 
+  const logoutAll = useCallback(async () => {
+    await authApi.logoutAll();
+    clearAccessToken();
+    setUser(null);
+    setStatus('anonymous');
+  }, []);
+
+  const updateUserProfile = useCallback((updated: UserProfile) => {
+    setUser(updated);
+  }, []);
+
   const refreshSession = useCallback(async () => {
     const res = await authApi.refresh();
     if (res?.accessToken && res.user) {
@@ -166,9 +179,22 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
       verifyTwoFactor,
       register,
       logout,
+      logoutAll,
       refreshSession,
+      updateUserProfile,
     }),
-    [status, authConfigured, user, login, verifyTwoFactor, register, logout, refreshSession]
+    [
+      status,
+      authConfigured,
+      user,
+      login,
+      verifyTwoFactor,
+      register,
+      logout,
+      logoutAll,
+      refreshSession,
+      updateUserProfile,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

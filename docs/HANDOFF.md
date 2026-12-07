@@ -7,12 +7,16 @@
 - **Última actualización:** 2026-12-06 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.6.0`**
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`
-- **Último hito:** Release **`v0.6.0`** desplegada a `main` completando la **Fase 1** del plan de 3 repositorios: integración de React Router v7 (`/`, `/en-vivo`, `/liga/:code`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/favoritos`, `/perfil`, `/admin/usuarios`), `AuthContext`, `authApi` y `RouteGuards` (`26/26` tests en verde).
+  - Última release estable en `main`: **`v0.7.0`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`
+- **Último hito:** Release **`v0.7.0`** desplegada a `main` completando la **Fase 3**: UI conectada a `pichanguinha-auth` para perfil editable, cambio de contraseña, listado y revocación de sesiones activas, administración paginada de usuarios y auto-refresh silencioso en `401` (`30/30` tests en verde).
 
 ## Completado Recientemente
 
+- **`v0.7.0` — Integración UI de Perfil, Sesiones Activas y Administración (`feat/auth-ui-integration`):**
+  - `src/services/authApi.ts`, `src/types/auth.ts`, `src/context/AuthContext.tsx`: endpoints `/v1/me/**`, `/v1/admin/users/**`, `/v1/auth/logout-all` y actualización inmediata de perfil.
+  - `src/pages/ProfilePage.tsx`, `src/pages/AdminUsersPage.tsx` y estilos en `src/App.css`.
+  - Cobertura de pruebas en `authApi.test.ts`, `ProfilePage.test.tsx` y `AdminUsersPage.test.tsx` (`npm run lint`, `30/30` tests y `npm run build` ✅).
 - **`v0.6.0` — Arquitectura React Router v7 + Base de Sesiones Persistentes (`feat/react-router-architecture`):**
   - `src/routes/AppRoutes.tsx`, `src/routes/paths.ts`, `src/pages/DashboardPage.tsx` y páginas de cuenta lazy-loaded (`LoginPage`, `RegisterPage`, `ForgotPasswordPage`, `ResetPasswordPage`, `FavoritesPage`, `ProfilePage`, `AdminUsersPage`, `NotFoundPage`).
   - `src/context/AuthContext.tsx`, `src/services/authApi.ts`, `src/components/auth/RouteGuards.tsx`, `src/components/layout/AccountNav.tsx` y `AppPageLayout.tsx`.
@@ -33,10 +37,15 @@
 
 ## En Progreso / Pendientes Priorizados
 
-### P0 — Próximo Hito Funcional (Fase 2 en `pichanguinha-auth`)
-- **Microservicio de Identidad y Sesiones (`pichanguinha-auth`, rama `feat/auth-service-core`):**
+### P0 — Próximo Hito Funcional (Fase 4 en `pichanguinha-fc`)
+- **Resource Server JWKS + Equipos Favoritos (`pichanguinha-fc`, rama `feat/jwt-resource-server-favorites`):**
   - Plan completo de 3 repositorios en `docs/plans/auth-accounts-plan.md`.
-  - Próximo objetivo: levantar `pichanguinha-auth` (Java 25 + Spring Boot 4.2 + Flyway `V1` + `Argon2id` + JWT `RS256`/JWKS + cookie `HttpOnly; SameSite=Lax`) y luego conectar `VITE_AUTH_API_BASE_URL` y el proxy `/auth-api/:path*` en `vercel.json` (Fase 3).
+  - Próximo objetivo: validar Bearer JWT `RS256` en `pichanguinha-fc` vía `/.well-known/jwks.json`, crear Flyway `V3__create_user_favorites.sql` (`user_favorite_teams`) y conectar `/favoritos` + estrellas `★` en el frontend.
+  - Al desplegar `pichanguinha-auth` en Railway, añadir en `vercel.json` (antes de `/(.*) -> /index.html`):
+    ```json
+    { "source": "/auth-api/:path*", "destination": "https://<tu-pichanguinha-auth>.up.railway.app/api/:path*" }
+    ```
+    y configurar `VITE_AUTH_API_BASE_URL=/auth-api` en Vercel.
 
 ## Decisiones Técnicas Vigentes
 
@@ -47,5 +56,5 @@
 
 ## Próximo Paso Exacto al Retomar (en macOS o Windows)
 
-1. Revisar `docs/plans/auth-accounts-plan.md` y pasar al repositorio hermano `../pichanguinha-auth` (rama `feat/auth-service-core`) para ejecutar la **Fase 2**.
-2. Una vez publicado `pichanguinha-auth`, retomar aquí la **Fase 3** (configurar `vercel.json` con `/auth-api/:path*` y conectar gestión de perfil, sesiones activas y administración de usuarios).
+1. Pasar a `../pichanguinha-fc` (rama `feat/jwt-resource-server-favorites`) para ejecutar la **Fase 4** (validación JWKS + `user_favorite_teams`).
+2. Conectar luego `FavoritesPage` y estrellas `★` en `StandingsTable` y `MatchCenterModal`, y finalizar con **Fase 5** (2FA TOTP QR + recuperación de contraseña).
