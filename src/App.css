@@ -3612,3 +3612,179 @@ input:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Favorites & Star Toggles */
+.standing-team-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fav-star-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0 3px;
+  font-size: 0.92rem;
+  line-height: 1;
+  border-radius: 4px;
+  flex-shrink: 0;
+  transition: color 0.14s ease, transform 0.14s ease;
+}
+
+.fav-star-btn:hover {
+  color: #facc15;
+  transform: scale(1.12);
+}
+
+.fav-star-btn.is-active {
+  color: #facc15;
+}
+
+.mc-fav-btn {
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.mc-fav-btn:hover {
+  color: var(--text);
+  border-color: rgba(250, 204, 21, 0.55);
+}
+
+.mc-fav-btn.is-active {
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.12);
+}
+
+.favorites-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.favorites-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.favorites-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.favorites-chip-remove {
+  border: none;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-muted);
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.favorites-chip-remove:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fecaca;
+}
+
+.favorites-search-bar input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(10, 15, 28, 0.88);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.favorites-team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.favorites-team-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.favorites-team-card.is-fav {
+  border-color: rgba(250, 204, 21, 0.42);
+}
+
+.favorites-team-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.favorites-team-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.favorites-team-names strong {
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.favorites-team-names small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.fav-toggle-pill {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: rgba(30, 41, 59, 0.8);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.fav-toggle-pill.is-active {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.14);
+  color: #fde047;
+}
+
+.favorites-matches-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
