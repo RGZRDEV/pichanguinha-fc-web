@@ -5,7 +5,9 @@ import type {
   Match,
   MatchDetail,
   Standing,
+  Team,
 } from '../types/football';
+import { getAccessToken, refreshSessionOnce } from './authApi';
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:8080/api/v1';
@@ -169,6 +171,10 @@ async function fetchJson<T>(
       );
     }
 
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
     return (await response.json()) as T;
   } catch (err) {
     if (err instanceof ApiError) {
@@ -197,6 +203,34 @@ async function fetchJson<T>(
   }
 }
 
+async function fetchAuthCoreJson<T>(
+  path: string,
+  init?: RequestInit & { timeoutMs?: number }
+): Promise<T> {
+  const buildHeaders = (token: string | null): HeadersInit => ({
+    ...(init?.headers ?? {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  });
+
+  try {
+    return await fetchJson<T>(path, {
+      ...init,
+      headers: buildHeaders(getAccessToken()),
+    });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      const refreshed = await refreshSessionOnce();
+      if (refreshed?.accessToken) {
+        return fetchJson<T>(path, {
+          ...init,
+          headers: buildHeaders(refreshed.accessToken),
+        });
+      }
+    }
+    throw err;
+  }
+}
+
 export const footballApi = {
   getHealth: (options?: ApiRequestOptions) =>
     fetchJson<HealthStatus>('/health', options),
@@ -212,6 +246,28 @@ export const footballApi = {
     fetchJson<Standing[]>(`/competitions/${encodeURIComponent(code)}/standings`, options),
   getCompetitionLeaders: (code: string, options?: ApiRequestOptions) =>
     fetchJson<CompetitionLeaders>(`/competitions/${encodeURIComponent(code)}/leaders`, options),
+  searchTeams: (query = '', limit = 25, options?: ApiRequestOptions) => {
+    const params = new URLSearchParams();
+    if (query.trim().length > 0) {
+      params.set('q', query.trim());
+    }
+    params.set('limit', String(limit));
+    return fetchJson<Team[]>(`/teams?${params.toString()}`, options);
+  },
+  getFavoriteTeams: (options?: ApiRequestOptions) =>
+    fetchAuthCoreJson<Team[]>('/me/favorites/teams', options),
+  addFavoriteTeam: (teamId: number, options?: ApiRequestOptions) =>
+    fetchAuthCoreJson<Team>(`/me/favorites/teams/${teamId}`, {
+      ...options,
+      method: 'PUT',
+    }),
+  removeFavoriteTeam: (teamId: number, options?: ApiRequestOptions) =>
+    fetchAuthCoreJson<void>(`/me/favorites/teams/${teamId}`, {
+      ...options,
+      method: 'DELETE',
+    }),
+  getFavoriteMatches: (options?: ApiRequestOptions) =>
+    fetchAuthCoreJson<Match[]>('/me/favorites/matches', options),
   triggerSimulatorTick: (apiKey: string, forceGoal = true, options?: ApiRequestOptions) =>
     fetchJson<{ matchesChanged: number; standingsChanged: number }>(
       `/admin/simulator/tick?forceGoal=${forceGoal}`,

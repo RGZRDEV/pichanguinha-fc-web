@@ -2,6 +2,15 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.8.0] - 2026-12-06
+
+### Added
+- **Integración completa de Favoritos y botones `★` en vivo (`feat/favorites-integration`):**
+  - **`src/services/api.ts` & `src/context/AuthContext.tsx`:** métodos `searchTeams`, `getFavoriteTeams`, `addFavoriteTeam`, `removeFavoriteTeam` y `getFavoriteMatches` con envío de Bearer JWT RS256, refresco silencioso en `401` vía `refreshSessionOnce()`, actualización optimista con rollback ante fallo y helper `useOptionalAuth()`.
+  - **`src/pages/FavoritesPage.tsx`:** vista `/favoritos` conectada en vivo con chips de clubes seguidos, buscador debounced por nombre o sigla, grilla para seguir/dejar de seguir clubes y agenda de partidos con `MatchCard` + `MatchCenterModal`.
+  - **`StandingsTable.tsx` & `MatchCenterModal.tsx`:** botón discreto `★`/`☆` junto a los clubes cuando hay sesión iniciada.
+  - **Cobertura (`31/31` tests en verde):** nuevo test `src/pages/FavoritesPage.test.tsx` + `npm run lint` y `npm run build` limpios.
+
 ## [0.7.0] - 2026-12-06
 
 ### Added
