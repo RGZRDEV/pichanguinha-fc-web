@@ -4,12 +4,15 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { footballApi } from '../services/api';
 import {
   authApi,
   clearAccessToken,
+  getAccessToken,
   isAuthServiceConfigured,
   setAccessToken,
 } from '../services/authApi';
@@ -21,11 +24,13 @@ import type {
   TwoFactorVerifyPayload,
   UserProfile,
 } from '../types/auth';
+import type { Team } from '../types/football';
 
 export interface AuthInitialState {
   status: AuthStatus;
   user: UserProfile | null;
   accessToken?: string | null;
+  favoriteTeams?: Team[];
 }
 
 export interface AuthContextValue {
@@ -35,6 +40,9 @@ export interface AuthContextValue {
   isAdmin: boolean;
   authConfigured: boolean;
   user: UserProfile | null;
+  favoriteTeams: Team[];
+  favoriteTeamIds: Set<number>;
+  favoritesLoading: boolean;
   login: (payload: LoginPayload) => Promise<AuthTokenResponse>;
   verifyTwoFactor: (payload: TwoFactorVerifyPayload) => Promise<AuthTokenResponse>;
   register: (payload: RegisterPayload) => Promise<AuthTokenResponse>;
@@ -42,6 +50,8 @@ export interface AuthContextValue {
   logoutAll: () => Promise<void>;
   refreshSession: () => Promise<AuthTokenResponse | null>;
   updateUserProfile: (updated: UserProfile) => void;
+  refreshFavorites: () => Promise<void>;
+  toggleFavoriteTeam: (team: Team) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -59,6 +69,13 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
     return authConfigured ? 'bootstrapping' : 'anonymous';
   });
   const [user, setUser] = useState<UserProfile | null>(() => initialState?.user ?? null);
+  const [favoriteTeams, setFavoriteTeams] = useState<Team[]>(
+    () => initialState?.favoriteTeams ?? []
+  );
+  const [favoritesLoading, setFavoritesLoading] = useState(false);
+
+  const favoriteTeamsRef = useRef<Team[]>(favoriteTeams);
+  favoriteTeamsRef.current = favoriteTeams;
 
   useEffect(() => {
     if (initialState) {
@@ -72,6 +89,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
       clearAccessToken();
       setStatus('anonymous');
       setUser(null);
+      setFavoriteTeams([]);
       return;
     }
 
@@ -88,6 +106,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
         } else {
           clearAccessToken();
           setUser(null);
+          setFavoriteTeams([]);
           setStatus('anonymous');
         }
       })
@@ -95,6 +114,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
         if (cancelled) return;
         clearAccessToken();
         setUser(null);
+        setFavoriteTeams([]);
         setStatus('anonymous');
       });
 
@@ -102,6 +122,86 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
       cancelled = true;
     };
   }, [authConfigured, initialState]);
+
+  const refreshFavorites = useCallback(async () => {
+    if (status !== 'authenticated' || user == null || !getAccessToken()) {
+      setFavoriteTeams([]);
+      return;
+    }
+    setFavoritesLoading(true);
+    try {
+      const teams = await footballApi.getFavoriteTeams();
+      setFavoriteTeams(teams);
+    } catch {
+      // Mantiene el estado previo si el núcleo aún no está disponible
+    } finally {
+      setFavoritesLoading(false);
+    }
+  }, [status, user]);
+
+  useEffect(() => {
+    if (status !== 'authenticated' || user == null) {
+      setFavoriteTeams([]);
+      return;
+    }
+    if (!getAccessToken() || initialState?.favoriteTeams !== undefined) {
+      return;
+    }
+
+    let cancelled = false;
+    setFavoritesLoading(true);
+
+    void footballApi
+      .getFavoriteTeams()
+      .then((teams) => {
+        if (!cancelled) {
+          setFavoriteTeams(teams);
+        }
+      })
+      .catch(() => {
+        // Evita romper la sesión si el backend core aún no responde
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setFavoritesLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialState?.favoriteTeams, status, user]);
+
+  const toggleFavoriteTeam = useCallback(
+    async (team: Team) => {
+      if (status !== 'authenticated' || user == null) {
+        return;
+      }
+      const previous = favoriteTeamsRef.current;
+      const alreadyFavorite = previous.some((item) => item.id === team.id);
+      const optimistic = alreadyFavorite
+        ? previous.filter((item) => item.id !== team.id)
+        : [team, ...previous];
+
+      setFavoriteTeams(optimistic);
+      try {
+        if (alreadyFavorite) {
+          await footballApi.removeFavoriteTeam(team.id);
+        } else {
+          const saved = await footballApi.addFavoriteTeam(team.id);
+          setFavoriteTeams((curr) =>
+            curr.some((item) => item.id === saved.id)
+              ? curr.map((item) => (item.id === saved.id ? saved : item))
+              : [saved, ...curr]
+          );
+        }
+      } catch (err) {
+        setFavoriteTeams(previous);
+        throw err;
+      }
+    },
+    [status, user]
+  );
 
   const applyAuthenticatedResponse = useCallback((res: AuthTokenResponse) => {
     if (res.accessToken && res.user) {
@@ -140,6 +240,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
     await authApi.logout();
     clearAccessToken();
     setUser(null);
+    setFavoriteTeams([]);
     setStatus('anonymous');
   }, []);
 
@@ -147,6 +248,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
     await authApi.logoutAll();
     clearAccessToken();
     setUser(null);
+    setFavoriteTeams([]);
     setStatus('anonymous');
   }, []);
 
@@ -163,9 +265,15 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
     }
     clearAccessToken();
     setUser(null);
+    setFavoriteTeams([]);
     setStatus('anonymous');
     return null;
   }, []);
+
+  const favoriteTeamIds = useMemo(
+    () => new Set(favoriteTeams.map((team) => team.id)),
+    [favoriteTeams]
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -175,6 +283,9 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
       isAdmin: status === 'authenticated' && user?.role === 'ADMIN',
       authConfigured,
       user,
+      favoriteTeams,
+      favoriteTeamIds,
+      favoritesLoading,
       login,
       verifyTwoFactor,
       register,
@@ -182,11 +293,16 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
       logoutAll,
       refreshSession,
       updateUserProfile,
+      refreshFavorites,
+      toggleFavoriteTeam,
     }),
     [
       status,
       authConfigured,
       user,
+      favoriteTeams,
+      favoriteTeamIds,
+      favoritesLoading,
       login,
       verifyTwoFactor,
       register,
@@ -194,6 +310,8 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
       logoutAll,
       refreshSession,
       updateUserProfile,
+      refreshFavorites,
+      toggleFavoriteTeam,
     ]
   );
 
@@ -207,4 +325,9 @@ export function useAuth(): AuthContextValue {
     throw new Error('useAuth debe utilizarse dentro de <AuthProvider>.');
   }
   return ctx;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext);
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useOptionalAuth } from '../context/AuthContext';
 import type { Match, Standing, StandingZone, Team } from '../types/football';
 import {
   buildProjectedStandingGroups,
@@ -75,6 +76,7 @@ export function StandingsTable({
   standingsIncludeLiveMatches = false,
   onSelectLiveMatch,
 }: StandingsTableProps) {
+  const auth = useOptionalAuth();
   const [projectionMode, setProjectionMode] = useState<'live' | 'official'>('live');
 
   const { groups, activeLiveMatchesCount } = useMemo(
@@ -339,8 +341,35 @@ export function StandingsTable({
                                 eager={rowIdx < 10}
                               />
                               <div className="standing-team-text">
-                                <span className="standing-team-name" title={row.team.name}>
-                                  {row.team.shortName || row.team.name}
+                                <span className="standing-team-name-row">
+                                  <span className="standing-team-name" title={row.team.name}>
+                                    {row.team.shortName || row.team.name}
+                                  </span>
+                                  {auth?.isAuthenticated && (
+                                    <button
+                                      type="button"
+                                      className={`fav-star-btn ${
+                                        auth.favoriteTeamIds.has(row.team.id) ? 'is-active' : ''
+                                      }`}
+                                      aria-pressed={auth.favoriteTeamIds.has(row.team.id)}
+                                      aria-label={
+                                        auth.favoriteTeamIds.has(row.team.id)
+                                          ? `Quitar a ${row.team.name} de favoritos`
+                                          : `Agregar a ${row.team.name} a favoritos`
+                                      }
+                                      title={
+                                        auth.favoriteTeamIds.has(row.team.id)
+                                          ? 'Quitar de favoritos'
+                                          : 'Seguir equipo'
+                                      }
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        void auth.toggleFavoriteTeam(row.team).catch(() => {});
+                                      }}
+                                    >
+                                      {auth.favoriteTeamIds.has(row.team.id) ? '★' : '☆'}
+                                    </button>
+                                  )}
                                 </span>
                                 {liveInfo && (
                                   <button

@@ -7,12 +7,15 @@
 - **Última actualización:** 2026-12-06 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.7.0`**
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`
-- **Último hito:** Release **`v0.7.0`** desplegada a `main` completando la **Fase 3**: UI conectada a `pichanguinha-auth` para perfil editable, cambio de contraseña, listado y revocación de sesiones activas, administración paginada de usuarios y auto-refresh silencioso en `401` (`30/30` tests en verde).
+  - Última release estable en `main`: **`v0.8.0`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`, `feat/favorites-integration`
+- **Último hito:** Release **`v0.8.0`** desplegada a `main` completando la **Fase 4**: `/favoritos` conectado al Resource Server `pichanguinha-fc` con buscador de equipos, agenda de partidos favoritos y botones `★` en `StandingsTable` y `MatchCenterModal` (`31/31` tests en verde).
 
 ## Completado Recientemente
 
+- **`v0.8.0` — Integración de Favoritos y botones `★` (`feat/favorites-integration`):**
+  - `src/services/api.ts` + `src/context/AuthContext.tsx`: endpoints `/teams` y `/me/favorites/**` con Bearer JWT RS256, retry tras refresh `401` y actualización optimista en `toggleFavoriteTeam`.
+  - `src/pages/FavoritesPage.tsx`, `src/components/StandingsTable.tsx`, `src/components/MatchCenterModal.tsx`: vista completa de favoritos y botones `★` visibles con sesión activa (`npm run lint`, `31/31` tests y `npm run build` ✅).
 - **`v0.7.0` — Integración UI de Perfil, Sesiones Activas y Administración (`feat/auth-ui-integration`):**
   - `src/services/authApi.ts`, `src/types/auth.ts`, `src/context/AuthContext.tsx`: endpoints `/v1/me/**`, `/v1/admin/users/**`, `/v1/auth/logout-all` y actualización inmediata de perfil.
   - `src/pages/ProfilePage.tsx`, `src/pages/AdminUsersPage.tsx` y estilos en `src/App.css`.
@@ -37,10 +40,9 @@
 
 ## En Progreso / Pendientes Priorizados
 
-### P0 — Próximo Hito Funcional (Fase 4 en `pichanguinha-fc`)
-- **Resource Server JWKS + Equipos Favoritos (`pichanguinha-fc`, rama `feat/jwt-resource-server-favorites`):**
-  - Plan completo de 3 repositorios en `docs/plans/auth-accounts-plan.md`.
-  - Próximo objetivo: validar Bearer JWT `RS256` en `pichanguinha-fc` vía `/.well-known/jwks.json`, crear Flyway `V3__create_user_favorites.sql` (`user_favorite_teams`) y conectar `/favoritos` + estrellas `★` en el frontend.
+### P0 — Próximo Hito Funcional (Fase 5)
+- **Recuperación de contraseña + 2FA TOTP en `pichanguinha-auth` y `pichanguinha-fc-web`:**
+  - `LoggingEmailSender` en desarrollo + `ResendEmailSender` en producción, `TotpService` AES-256-GCM y QR TOTP generado en cliente (`qrcode`).
   - Al desplegar `pichanguinha-auth` en Railway, añadir en `vercel.json` (antes de `/(.*) -> /index.html`):
     ```json
     { "source": "/auth-api/:path*", "destination": "https://<tu-pichanguinha-auth>.up.railway.app/api/:path*" }

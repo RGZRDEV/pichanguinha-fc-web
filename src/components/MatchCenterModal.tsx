@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useOptionalAuth } from '../context/AuthContext';
 import { footballApi, isAbortError } from '../services/api';
 import type {
   Match,
@@ -67,6 +68,7 @@ function formatResultLetter(res: string): { letter: string; cls: string; label: 
 }
 
 export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCenterModalProps) {
+  const auth = useOptionalAuth();
   const [detail, setDetail] = useState<MatchDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -340,6 +342,18 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
               <span className="mc-team-name">
                 {liveMatch.homeTeam.shortName || liveMatch.homeTeam.name}
               </span>
+              {auth?.isAuthenticated && (
+                <button
+                  type="button"
+                  className={`mc-fav-btn ${
+                    auth.favoriteTeamIds.has(liveMatch.homeTeam.id) ? 'is-active' : ''
+                  }`}
+                  aria-pressed={auth.favoriteTeamIds.has(liveMatch.homeTeam.id)}
+                  onClick={() => void auth.toggleFavoriteTeam(liveMatch.homeTeam).catch(() => {})}
+                >
+                  {auth.favoriteTeamIds.has(liveMatch.homeTeam.id) ? '★ Siguiendo' : '☆ Seguir'}
+                </button>
+              )}
             </div>
 
             <div className="mc-center-score">
@@ -377,6 +391,18 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
               <span className="mc-team-name">
                 {liveMatch.awayTeam.shortName || liveMatch.awayTeam.name}
               </span>
+              {auth?.isAuthenticated && (
+                <button
+                  type="button"
+                  className={`mc-fav-btn ${
+                    auth.favoriteTeamIds.has(liveMatch.awayTeam.id) ? 'is-active' : ''
+                  }`}
+                  aria-pressed={auth.favoriteTeamIds.has(liveMatch.awayTeam.id)}
+                  onClick={() => void auth.toggleFavoriteTeam(liveMatch.awayTeam).catch(() => {})}
+                >
+                  {auth.favoriteTeamIds.has(liveMatch.awayTeam.id) ? '★ Siguiendo' : '☆ Seguir'}
+                </button>
+              )}
             </div>
           </div>
 
