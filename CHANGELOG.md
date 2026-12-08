@@ -2,6 +2,11 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.9.1] - 2026-12-08
+
+### Changed
+- **`vercel.json` (`Content-Security-Policy`):** agregado `https://*.pichanguinha.dev` a `connect-src` para habilitar peticiones REST, SSE y autenticación hacia `api.pichanguinha.dev` y `auth.pichanguinha.dev`.
+
 ## [0.9.0] - 2026-12-06
 
 ### Added
