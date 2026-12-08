@@ -4,15 +4,17 @@
 
 ## Estado Actual
 
-- **Última actualización:** 2026-12-06 (desde macOS)
+- **Última actualización:** 2026-12-08 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.9.0`**
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`, `feat/favorites-integration`, `feat/recovery-and-2fa-ui`
-- **Último hito:** Release **`v0.9.0`** desplegada a `main` completando la **Fase 5**: UI de 2FA TOTP en `/perfil` con QR generado en cliente (`qrcode`), 8 códigos de respaldo, desafío 2FA en `/login` y recuperación de contraseña en `/forgot-password` + `/reset-password` (`33/33` tests en verde).
+  - Última release estable en `main`: **`v0.9.1`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`, `feat/favorites-integration`, `feat/recovery-and-2fa-ui`, `chore/custom-domain-csp`
+- **Último hito:** Release **`v0.9.1`** habilitando `https://*.pichanguinha.dev` en la política CSP (`connect-src`) de `vercel.json` para conectar Vercel con `api.pichanguinha.dev` y `auth.pichanguinha.dev` (`33/33` tests en verde).
 
 ## Completado Recientemente
 
+- **`v0.9.1` — CSP para dominio propio (`chore/custom-domain-csp`):**
+  - `vercel.json`: agregado `https://*.pichanguinha.dev` en `connect-src`.
 - **`v0.9.0` — Recuperación de contraseña y 2FA TOTP (`feat/recovery-and-2fa-ui`):**
   - `src/pages/ProfilePage.tsx`, `src/pages/LoginPage.tsx`, `src/pages/ResetPasswordPage.tsx`, `src/services/authApi.ts`, `src/types/auth.ts`: flujo completo de activación/desactivación 2FA, QR en cliente, códigos de respaldo y validación en login (`npm run lint`, `33/33` tests y `npm run build` ✅).
 - **`v0.8.0` — Integración de Favoritos y botones `★` (`feat/favorites-integration`):**
