@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react';
+import { useOptionalAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import type { StreamState } from '../hooks/useLiveStream';
 import { footballApi } from '../services/api';
@@ -14,6 +15,8 @@ interface LiveTickerBarProps {
 }
 
 export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBarProps) {
+  const auth = useOptionalAuth();
+  const isAdminSession = Boolean(auth?.isAuthenticated && auth?.isAdmin);
   const { timeFormat } = usePreferences();
   const [devOpen, setDevOpen] = useState(false);
   const [apiKey, setApiKey] = useState('');
@@ -25,9 +28,9 @@ export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBa
 
   const handleSimulateGoal = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!apiKey.trim()) {
+    if (!isAdminSession && !apiKey.trim()) {
       setTickFeedback({
-        message: 'Ingresa tu X-API-Key de administración.',
+        message: 'Inicia sesión como ADMIN o ingresa la X-API-Key de administración.',
         isError: true,
       });
       return;
@@ -35,7 +38,9 @@ export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBa
     setBusy(true);
     setTickFeedback(null);
     try {
-      const res = await footballApi.triggerSimulatorTick(apiKey.trim(), true);
+      const res = isAdminSession
+        ? await footballApi.triggerSimulatorTickWithAuth(true)
+        : await footballApi.triggerSimulatorTick(apiKey.trim(), true);
       setTickFeedback({
         message: `Guardado en DB y enviado por SSE (${res.matchesChanged} partidos actualizados)`,
         isError: false,
@@ -95,16 +100,19 @@ export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBa
             {devOpen && (
               <form className="dev-popover" onSubmit={handleSimulateGoal}>
                 <p className="dev-hint">
-                  Dispara un gol en el backend protegido (<code>POST /api/v1/admin/simulator/tick</code>)
-                  para verificar guardado en PostgreSQL + push SSE inmediato.
+                  {isAdminSession
+                    ? 'Sesión ADMIN detectada: puedes disparar un gol al instante sin ingresar API key.'
+                    : 'Dispara un gol en el backend protegido (POST /api/v1/admin/simulator/tick) usando tu cuenta ADMIN o X-API-Key.'}
                 </p>
-                <input
-                  type="password"
-                  placeholder="X-API-Key de administración"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  className="dev-input"
-                />
+                {!isAdminSession && (
+                  <input
+                    type="password"
+                    placeholder="X-API-Key de administración"
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    className="dev-input"
+                  />
+                )}
                 <button type="submit" className="dev-action-btn" disabled={busy}>
                   {busy ? 'Actualizando...' : 'Anotar gol y actualizar en vivo'}
                 </button>

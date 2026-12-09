@@ -12,8 +12,8 @@ import { authApi } from '../services/authApi';
 import type { ThemePreference, TimeFormat } from '../types/auth';
 import { useOptionalAuth } from './AuthContext';
 import { useTheme } from './ThemeContext';
-
-export const TIME_FORMAT_STORAGE_KEY = 'pichanguinha.timeFormat';
+import { useToast } from './ToastContext';
+import { getInitialTimeFormat, TIME_FORMAT_STORAGE_KEY } from './preferencesStorage';
 
 export interface PreferencesContextValue {
   timeFormat: TimeFormat;
@@ -31,20 +31,6 @@ const DEFAULT_PREFERENCES_VALUE: PreferencesContextValue = {
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
-// eslint-disable-next-line react-refresh/only-export-components
-export function getInitialTimeFormat(): TimeFormat {
-  if (typeof window === 'undefined') return '24h';
-  try {
-    const saved = window.localStorage.getItem(TIME_FORMAT_STORAGE_KEY);
-    if (saved === '12h' || saved === '24h') {
-      return saved;
-    }
-  } catch {
-    // localStorage puede estar deshabilitado en navegación privada estricta
-  }
-  return '24h';
-}
-
 interface PreferencesProviderProps {
   children: ReactNode;
   initialTimeFormat?: TimeFormat;
@@ -53,13 +39,14 @@ interface PreferencesProviderProps {
 export function PreferencesProvider({ children, initialTimeFormat }: PreferencesProviderProps) {
   const auth = useOptionalAuth();
   const { setTheme } = useTheme();
+  const { pushToast } = useToast();
 
   const [timeFormat, setTimeFormatState] = useState<TimeFormat>(
     () => initialTimeFormat ?? getInitialTimeFormat()
   );
   const [syncingPreferences, setSyncingPreferences] = useState(false);
 
-  const lastHydratedKeyRef = useRef<string | null>(null);
+  const hydratedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     try {
@@ -69,17 +56,16 @@ export function PreferencesProvider({ children, initialTimeFormat }: Preferences
     }
   }, [timeFormat]);
 
-  // Hidrata preferencias guardadas en PostgreSQL al autenticar o cambiar de usuario
+  // Hidrata preferencias desde PostgreSQL una sola vez por sesión/usuario autenticado
   useEffect(() => {
     if (!auth?.isAuthenticated || !auth.user) {
-      lastHydratedKeyRef.current = null;
+      hydratedUserIdRef.current = null;
       return;
     }
-    const hydrationKey = `${auth.user.id}:${auth.user.timeFormat ?? ''}:${auth.user.preferredTheme ?? ''}`;
-    if (lastHydratedKeyRef.current === hydrationKey) {
+    if (hydratedUserIdRef.current === auth.user.id) {
       return;
     }
-    lastHydratedKeyRef.current = hydrationKey;
+    hydratedUserIdRef.current = auth.user.id;
 
     if (auth.user.timeFormat === '12h' || auth.user.timeFormat === '24h') {
       setTimeFormatState(auth.user.timeFormat);
@@ -108,9 +94,13 @@ export function PreferencesProvider({ children, initialTimeFormat }: Preferences
   const setTimeFormat = useCallback(
     (next: TimeFormat) => {
       setTimeFormatState(next);
+      pushToast({
+        variant: 'info',
+        title: `Formato horario: ${next === '12h' ? '12 horas (a. m. / p. m.)' : '24 horas'}`,
+      });
       void persistRemote({ timeFormat: next });
     },
-    [persistRemote]
+    [persistRemote, pushToast]
   );
 
   const setPreferredTheme = useCallback(
