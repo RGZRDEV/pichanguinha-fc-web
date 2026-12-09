@@ -314,4 +314,12 @@ export const footballApi = {
         },
       }
     ),
+  triggerSimulatorTickWithAuth: (forceGoal = true, options?: ApiRequestOptions) =>
+    fetchAuthCoreJson<{ matchesChanged: number; standingsChanged: number }>(
+      `/admin/simulator/tick?forceGoal=${forceGoal}`,
+      {
+        ...options,
+        method: 'POST',
+      }
+    ),
 };

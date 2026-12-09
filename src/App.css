@@ -4150,9 +4150,9 @@ a:focus-visible {
 }
 
 .theme-seg-btn.is-active {
-  background: var(--surface-elevated);
-  color: var(--text);
-  box-shadow: 0 1px 4px rgba(2, 6, 23, 0.25);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.38);
 }
 
 /* Mobile Right-to-Left Drawer Trigger & Dialog */
@@ -6005,5 +6005,187 @@ a:focus-visible {
 :root[data-theme="light"] .mc-highlights-card {
   background: #f8fafc;
   border-color: rgba(15, 23, 42, 0.12);
+}
+
+/* Light Mode — Favorites (/favoritos), EN VIVO AHORA mini-cards, Match Center & 2FA */
+:root[data-theme="light"] .live-mini-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .live-mini-card:hover {
+  background: #f8fafc;
+  border-color: rgba(5, 150, 105, 0.45);
+}
+
+:root[data-theme="light"] .live-mini-score {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .live-mini-time {
+  color: #047857;
+}
+
+:root[data-theme="light"] .favorites-search-bar input {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .favorites-search-bar input::placeholder {
+  color: #64748b;
+}
+
+:root[data-theme="light"] .favorites-team-card {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .favorites-team-card.is-fav {
+  background: #fefce8;
+  border-color: rgba(202, 138, 4, 0.45);
+}
+
+:root[data-theme="light"] .favorites-chip {
+  background: #fefce8;
+  border-color: rgba(202, 138, 4, 0.4);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .favorites-chip-remove {
+  background: rgba(15, 23, 42, 0.08);
+  color: #475569;
+}
+
+:root[data-theme="light"] .fav-toggle-pill {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .fav-toggle-pill:hover {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.28);
+}
+
+:root[data-theme="light"] .fav-toggle-pill.is-active,
+:root[data-theme="light"] .mc-fav-btn.is-active {
+  background: #fef3c7;
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #92400e;
+}
+
+:root[data-theme="light"] .mc-fav-btn,
+:root[data-theme="light"] .mc-icon-btn {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #334155;
+}
+
+:root[data-theme="light"] .mc-timeline-divider span {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+:root[data-theme="light"] .mc-timeline-item,
+:root[data-theme="light"] .mc-lineup-col,
+:root[data-theme="light"] .totp-setup-box {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .totp-secret-box,
+:root[data-theme="light"] .recovery-code-pill {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .totp-secret-code {
+  color: #047857;
+}
+
+:root[data-theme="light"] .recovery-codes-panel {
+  background: #ecfdf5;
+  border-color: rgba(5, 150, 105, 0.35);
+}
+
+:root[data-theme="light"] .retry-btn {
+  background: #fee2e2;
+  border-color: rgba(220, 38, 38, 0.35);
+  color: #991b1b;
+}
+
+/* Unified Responsive Navigation Switch (Single Profile Control on Mobile, Ordered Topbar) */
+@media (max-width: 860px) {
+  .account-nav.account-nav-desktop,
+  .account-nav.account-dropdown-wrap {
+    display: none;
+  }
+
+  .mobile-drawer-trigger {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar,
+  .page-topbar {
+    padding: 10px 14px;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+
+  .topbar-left,
+  .page-topbar-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .last-update {
+    display: none;
+  }
+
+  .provider-chip {
+    font-size: 0.72rem;
+    padding: 4px 8px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-right,
+  .page-topbar-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .dev-toggle-btn {
+    padding: 6px 10px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .dev-popover {
+    width: min(300px, calc(100vw - 28px));
+    right: -40px;
+  }
+
+  .theme-toggle-btn,
+  .mobile-drawer-trigger {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
 }
 
