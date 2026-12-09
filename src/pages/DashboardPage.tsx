@@ -1006,66 +1006,83 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
                 </p>
               </div>
 
-              {selectedCode !== 'LIVE' && !loading && (
-                <div className="mobile-view-tabs" role="tablist" aria-label="Vista de competición">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mobileTab === 'matches'}
-                    className={`view-tab-btn ${mobileTab === 'matches' ? 'active' : ''}`}
-                    onClick={() => handleSwitchMobileTab('matches')}
-                  >
-                    Partidos
-                    <span className="tab-count">{baseMatches.length}</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mobileTab === 'standings'}
-                    className={`view-tab-btn ${mobileTab === 'standings' ? 'active' : ''}`}
-                    onClick={() => handleSwitchMobileTab('standings')}
-                  >
-                    Posiciones
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mobileTab === 'stats'}
-                    className={`view-tab-btn ${mobileTab === 'stats' ? 'active' : ''}`}
-                    onClick={() => handleSwitchMobileTab('stats')}
-                  >
-                    Estadísticas
-                  </button>
-                </div>
+              {selectedCode !== 'LIVE' && (
+                loading ? (
+                  <div className="mobile-view-tabs is-skeleton" aria-hidden="true">
+                    <span className="sk-mobile-tab skeleton-shimmer" />
+                    <span className="sk-mobile-tab skeleton-shimmer" />
+                    <span className="sk-mobile-tab skeleton-shimmer" />
+                  </div>
+                ) : (
+                  <div className="mobile-view-tabs" role="tablist" aria-label="Vista de competición">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mobileTab === 'matches'}
+                      className={`view-tab-btn ${mobileTab === 'matches' ? 'active' : ''}`}
+                      onClick={() => handleSwitchMobileTab('matches')}
+                    >
+                      Partidos
+                      <span className="tab-count">{baseMatches.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mobileTab === 'standings'}
+                      className={`view-tab-btn ${mobileTab === 'standings' ? 'active' : ''}`}
+                      onClick={() => handleSwitchMobileTab('standings')}
+                    >
+                      Posiciones
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mobileTab === 'stats'}
+                      className={`view-tab-btn ${mobileTab === 'stats' ? 'active' : ''}`}
+                      onClick={() => handleSwitchMobileTab('stats')}
+                    >
+                      Estadísticas
+                    </button>
+                  </div>
+                )
               )}
             </div>
 
-            {selectedCode !== 'LIVE' && !loading && baseMatches.length > 0 && (
+            {selectedCode !== 'LIVE' && (loading || baseMatches.length > 0) && (
               <div
                 className={`status-filter-bar ${
-                  mobileTab !== 'matches' ? 'hide-on-mobile-standings' : ''
-                }`}
-                role="group"
-                aria-label="Filtrar partidos por estado"
+                  !loading && mobileTab !== 'matches' ? 'hide-on-mobile-standings' : ''
+                } ${loading ? 'is-skeleton' : ''}`}
+                role={loading ? undefined : 'group'}
+                aria-label={loading ? undefined : 'Filtrar partidos por estado'}
+                aria-hidden={loading ? true : undefined}
               >
-                {filterOptions.map((opt) => {
-                  if (opt.key !== 'ALL' && opt.count === 0) return null;
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      className={`filter-chip ${statusFilter === opt.key ? 'active' : ''} ${
-                        opt.key === 'LIVE' ? 'is-live-chip' : ''
-                      }`}
-                      aria-pressed={statusFilter === opt.key}
-                      onClick={() => setStatusFilter(opt.key)}
-                    >
-                      {opt.key === 'LIVE' && <span className="pulse-dot" />}
-                      <span>{opt.label}</span>
-                      <span className="chip-count">{opt.count}</span>
-                    </button>
-                  );
-                })}
+                {loading ? (
+                  <>
+                    <span className="sk-filter-chip skeleton-shimmer" />
+                    <span className="sk-filter-chip skeleton-shimmer" />
+                    <span className="sk-filter-chip skeleton-shimmer" />
+                  </>
+                ) : (
+                  filterOptions.map((opt) => {
+                    if (opt.key !== 'ALL' && opt.count === 0) return null;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        className={`filter-chip ${statusFilter === opt.key ? 'active' : ''} ${
+                          opt.key === 'LIVE' ? 'is-live-chip' : ''
+                        }`}
+                        aria-pressed={statusFilter === opt.key}
+                        onClick={() => setStatusFilter(opt.key)}
+                      >
+                        {opt.key === 'LIVE' && <span className="pulse-dot" />}
+                        <span>{opt.label}</span>
+                        <span className="chip-count">{opt.count}</span>
+                      </button>
+                    );
+                  })
+                )}
               </div>
             )}
           </div>
@@ -1073,10 +1090,10 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
           {loading ? (
             <div className="dashboard-grid">
               <section className="matches-section">
-                <MatchesSkeleton count={4} />
+                <MatchesSkeleton count={6} />
               </section>
               <div className="standings-section">
-                <StandingsSkeleton rows={10} />
+                <StandingsSkeleton rows={16} />
               </div>
             </div>
           ) : (

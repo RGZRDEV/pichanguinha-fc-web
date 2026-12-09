@@ -17,6 +17,7 @@ import {
   setAccessToken,
 } from '../services/authApi';
 import { ROUTES } from '../routes/paths';
+import { clearSessionHint, hasSessionHint, markSessionHint } from './sessionHint';
 import { useToast } from './ToastContext';
 import type {
   AuthStatus,
@@ -69,7 +70,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
 
   const [status, setStatus] = useState<AuthStatus>(() => {
     if (initialState) return initialState.status;
-    return authConfigured ? 'bootstrapping' : 'anonymous';
+    return authConfigured && hasSessionHint() ? 'bootstrapping' : 'anonymous';
   });
   const [user, setUser] = useState<UserProfile | null>(() => initialState?.user ?? null);
   const [favoriteTeams, setFavoriteTeams] = useState<Team[]>(
@@ -88,7 +89,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
       return;
     }
 
-    if (!authConfigured) {
+    if (!authConfigured || !hasSessionHint()) {
       clearAccessToken();
       setStatus('anonymous');
       setUser(null);
@@ -104,9 +105,11 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
       .then((res) => {
         if (cancelled) return;
         if (res?.accessToken && res.user) {
+          markSessionHint();
           setUser(res.user);
           setStatus('authenticated');
         } else {
+          clearSessionHint();
           clearAccessToken();
           setUser(null);
           setFavoriteTeams([]);
@@ -115,6 +118,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
       })
       .catch(() => {
         if (cancelled) return;
+        clearSessionHint();
         clearAccessToken();
         setUser(null);
         setFavoriteTeams([]);
@@ -226,6 +230,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
 
   const applyAuthenticatedResponse = useCallback((res: AuthTokenResponse) => {
     if (res.accessToken && res.user) {
+      markSessionHint();
       setAccessToken(res.accessToken);
       setUser(res.user);
       setStatus('authenticated');
@@ -259,6 +264,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
 
   const logout = useCallback(async () => {
     await authApi.logout();
+    clearSessionHint();
     clearAccessToken();
     setUser(null);
     setFavoriteTeams([]);
@@ -267,6 +273,7 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
 
   const logoutAll = useCallback(async () => {
     await authApi.logoutAll();
+    clearSessionHint();
     clearAccessToken();
     setUser(null);
     setFavoriteTeams([]);
@@ -280,10 +287,12 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
   const refreshSession = useCallback(async () => {
     const res = await authApi.refresh();
     if (res?.accessToken && res.user) {
+      markSessionHint();
       setUser(res.user);
       setStatus('authenticated');
       return res;
     }
+    clearSessionHint();
     clearAccessToken();
     setUser(null);
     setFavoriteTeams([]);

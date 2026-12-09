@@ -119,7 +119,7 @@ export function LeagueSidebar({
         {loading && competitions.length === 0 ? (
           <SidebarLeaguesSkeleton count={6} />
         ) : (
-          competitions.map((comp) => {
+          competitions.map((comp, idx) => {
             const liveCount = liveCountByComp[comp.code] ?? 0;
             return (
               <button
@@ -141,7 +141,7 @@ export function LeagueSidebar({
                   imgClassName="league-crest"
                   fallbackClassName="league-icon"
                   fallbackText={comp.code}
-                  eager
+                  eager={idx < 3}
                 />
                 <span className="league-meta">
                   <strong>{comp.name}</strong>

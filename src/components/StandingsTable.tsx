@@ -351,7 +351,7 @@ export function StandingsTable({
                               <StandingCrest
                                 key={row.team.crestUrl ?? 'none'}
                                 team={row.team}
-                                eager={rowIdx < 10}
+                                eager={rowIdx < 5}
                               />
                               <div className="standing-team-text">
                                 <span className="standing-team-name-row">
