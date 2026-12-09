@@ -104,3 +104,12 @@ export interface TwoFactorActionPayload {
   currentPassword: string;
   code: string;
 }
+
+export interface AuthHealthStatus {
+  status: string;
+  service: string;
+  version: string;
+  keyId: string;
+  algorithm: string;
+  timestamp: string;
+}

@@ -1,0 +1,578 @@
+export type ReleaseComponent = 'web' | 'api' | 'auth';
+
+export type ChangeCategory = 'added' | 'changed' | 'fixed' | 'docs';
+
+export interface ReleaseChange {
+  category: ChangeCategory;
+  text: string;
+}
+
+export interface ReleaseEntry {
+  id: string;
+  component: ReleaseComponent;
+  version: string;
+  date: string;
+  title: string;
+  summary: string;
+  isLatestForComponent?: boolean;
+  changes: ReleaseChange[];
+}
+
+export const COMPONENT_META: Record<
+  ReleaseComponent,
+  { label: string; shortLabel: string; repoName: string; fallbackVersion: string }
+> = {
+  web: {
+    label: 'Web (Frontend)',
+    shortLabel: 'Web',
+    repoName: 'pichanguinha-fc-web',
+    fallbackVersion: __APP_VERSION__,
+  },
+  api: {
+    label: 'Core API (Fútbol)',
+    shortLabel: 'Core API',
+    repoName: 'pichanguinha-fc',
+    fallbackVersion: '0.6.2',
+  },
+  auth: {
+    label: 'Auth API (Seguridad)',
+    shortLabel: 'Auth API',
+    repoName: 'pichanguinha-auth',
+    fallbackVersion: '0.2.2',
+  },
+};
+
+export const CATEGORY_META: Record<ChangeCategory, { label: string }> = {
+  added: { label: 'Nuevo' },
+  changed: { label: 'Mejora' },
+  fixed: { label: 'Corrección' },
+  docs: { label: 'Docs' },
+};
+
+/**
+ * Historial oficial de lanzamientos de los 3 repositorios del ecosistema Pichanguinha FC,
+ * ordenado cronológicamente desde las versiones más recientes hasta el lanzamiento inicial.
+ */
+export const RELEASES: ReleaseEntry[] = [
+  {
+    id: 'web-0.10.0',
+    component: 'web',
+    version: '0.10.0',
+    date: '2026-12-08',
+    title: 'Apartado público de Historial de Versiones y Novedades (/novedades)',
+    summary:
+      'Nueva vista interactiva accesible para cualquier visitante donde consultar el progreso histórico de Web, Core API y Auth API junto al estado real en vivo.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'added',
+        text: 'Nueva ruta pública /novedades con tarjetas de versiones activas en vivo (Web, Core API y Auth API), timeline completo, filtros por servicio/categoría y buscador instantáneo.',
+      },
+      {
+        category: 'added',
+        text: 'Accesos directos desde la barra superior (Novedades), el pie de versión del sidebar y la cabecera de páginas de cuenta.',
+      },
+      {
+        category: 'changed',
+        text: 'Integración no intrusiva con GET /api/v1/health de ambos backends con respaldo automático si algún servicio no responde.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.9.3',
+    component: 'web',
+    version: '0.9.3',
+    date: '2026-12-08',
+    title: 'Guía principal de onboarding multi-dispositivo',
+    summary:
+      'Documentación pensada para que cualquier desarrollador pueda levantar los 3 repositorios desde cero en macOS, Linux o Windows.',
+    changes: [
+      {
+        category: 'docs',
+        text: 'README principal reescrito con diagrama de arquitectura, explicación sencilla de SSE + cookie HttpOnly + JWKS, mapa de las rutas SPA y guía en 5 pasos.',
+      },
+      {
+        category: 'changed',
+        text: '.env.example preparado por defecto para desarrollo local completo con pichanguinha-auth en :8082.',
+      },
+    ],
+  },
+  {
+    id: 'api-0.6.2',
+    component: 'api',
+    version: '0.6.2',
+    date: '2026-12-08',
+    title: 'Swagger ultra-descriptivo en todos los DTOs y guía multi-dispositivo',
+    summary:
+      'Documentación interactiva OpenAPI 3 ampliada con contexto funcional en cada endpoint, servidor y esquema de respuesta.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'docs',
+        text: 'Anotación @Schema completa con descripciones y ejemplos en los 9 DTOs de respuesta y todos los registros internos del Match Center.',
+      },
+      {
+        category: 'docs',
+        text: 'Guía paso a paso integrada en Swagger UI para probar endpoints públicos, favoritos con Bearer JWT y sincronización administrativa.',
+      },
+    ],
+  },
+  {
+    id: 'auth-0.2.2',
+    component: 'auth',
+    version: '0.2.2',
+    date: '2026-12-08',
+    title: 'Swagger completo en Auth API y onboarding paso a paso',
+    summary:
+      'Todos los endpoints y 22 DTOs de autenticación documentados en detalle con su finalidad y efecto interno.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'docs',
+        text: 'Anotaciones @Schema y @Operation ampliadas en AuthController, TwoFactorController, UserProfileController, AdminUserController, JwksController y HealthController.',
+      },
+      {
+        category: 'docs',
+        text: 'README didáctico para levantar PostgreSQL aislado (pichanguinha_auth) y probar recuperación de contraseña local sin cuenta de correo.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.9.2',
+    component: 'web',
+    version: '0.9.2',
+    date: '2026-12-08',
+    title: 'Estrategia de entornos Local, Pruebas (Staging) y Producción',
+    summary:
+      'Definición de aislamiento completo entre rama develop (Staging) y main (Producción) con dominio propio www.pichanguinha.dev.',
+    changes: [
+      {
+        category: 'docs',
+        text: 'Creación de docs/ENVIRONMENTS.md y actualización de DEPLOY.md con DNS Cloudflare (Solo DNS) y Vercel Preview.',
+      },
+    ],
+  },
+  {
+    id: 'api-0.6.1',
+    component: 'api',
+    version: '0.6.1',
+    date: '2026-12-08',
+    title: 'Servidores OpenAPI multi-entorno y estrategia Staging',
+    summary:
+      'Selector de entornos en Swagger UI (auto-detectado, Producción y Local) junto a la guía de aislamiento de ambientes.',
+    changes: [
+      {
+        category: 'docs',
+        text: 'OpenApiConfig actualizado con servidores multi-entorno y respuestas RFC 7807 documentadas en equipos, favoritos y administración.',
+      },
+    ],
+  },
+  {
+    id: 'auth-0.2.1',
+    component: 'auth',
+    version: '0.2.1',
+    date: '2026-12-08',
+    title: 'Despliegue productivo en auth.pichanguinha.dev + Resend y Swagger',
+    summary:
+      'Configuración productiva en Railway con PostgreSQL dedicado y envío de correos transaccionales vía Resend (mail.pichanguinha.dev).',
+    changes: [
+      {
+        category: 'docs',
+        text: 'Swagger UI inicial para los 6 controladores de autenticación, guía DEPLOY.md y separación de ambientes Local / Staging / Producción.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.9.1',
+    component: 'web',
+    version: '0.9.1',
+    date: '2026-12-08',
+    title: 'Content-Security-Policy para dominio propio *.pichanguinha.dev',
+    summary:
+      'Habilitación de comunicaciones seguras en Vercel hacia api.pichanguinha.dev y auth.pichanguinha.dev.',
+    changes: [
+      {
+        category: 'changed',
+        text: 'Actualizada la cabecera Content-Security-Policy (connect-src) en vercel.json para soportar el subdominio propio en producción.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.9.0',
+    component: 'web',
+    version: '0.9.0',
+    date: '2026-12-06',
+    title: 'Recuperación de contraseña y Verificación en Dos Pasos (2FA TOTP)',
+    summary:
+      'Protección adicional de cuentas mediante códigos temporales de 6 dígitos con QR generado localmente en el navegador.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Panel 2FA en /perfil con generación de código QR local, clave manual Base32, 8 códigos de respaldo XXXX-XXXX, regeneración y desactivación protegida.',
+      },
+      {
+        category: 'added',
+        text: 'Paso automático de desafío 2FA en /login y flujo completo de /forgot-password + /reset-password con guía de requisitos.',
+      },
+    ],
+  },
+  {
+    id: 'auth-0.2.0',
+    component: 'auth',
+    version: '0.2.0',
+    date: '2026-12-06',
+    title: 'Motor 2FA TOTP cifrado con AES-256-GCM y recuperación por correo',
+    summary:
+      'Implementación completa de segundo factor RFC 6238 y restablecimiento seguro de contraseñas sin enumeración de cuentas.',
+    changes: [
+      {
+        category: 'added',
+        text: 'TotpService con secretos cifrados en reposo (AES-256-GCM), códigos de respaldo Argon2id y desafío temporal de 5 minutos en /api/v1/auth/2fa/verify.',
+      },
+      {
+        category: 'added',
+        text: 'PasswordRecoveryService con tokens opacos de 30 min (SHA-256), envío por Resend o log local y revocación inmediata de sesiones al cambiar contraseña.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.8.0',
+    component: 'web',
+    version: '0.8.0',
+    date: '2026-12-06',
+    title: 'Equipos favoritos (★) integrados en tabla, Match Center y /favoritos',
+    summary:
+      'Seguimiento personalizado de clubes con actualización optimista, buscador debounced y agenda de partidos.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Vista /favoritos con buscador de equipos en vivo, chips de clubes seguidos y agenda de partidos propios.',
+      },
+      {
+        category: 'added',
+        text: 'Botones ★ / ☆ discretos junto a cada club en StandingsTable y MatchCenterModal con reintento automático tras refresh de token.',
+      },
+    ],
+  },
+  {
+    id: 'api-0.6.0',
+    component: 'api',
+    version: '0.6.0',
+    date: '2026-12-06',
+    title: 'Resource Server JWT RS256 vía JWKS y API de Equipos Favoritos',
+    summary:
+      'Validación stateless de sesiones emitidas por pichanguinha-auth sin compartir secretos ni base de usuarios.',
+    changes: [
+      {
+        category: 'added',
+        text: 'JwksJwtVerifier con caché de llaves públicas de /.well-known/jwks.json y recarga automática ante rotación de kid.',
+      },
+      {
+        category: 'added',
+        text: 'Migración Flyway V3 y nuevos endpoints /api/v1/teams y /api/v1/me/favorites/** con carga en lote sin consultas N+1.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.7.0',
+    component: 'web',
+    version: '0.7.0',
+    date: '2026-12-06',
+    title: 'Perfil de usuario, sesiones activas por dispositivo y panel Admin',
+    summary:
+      'Control completo de identidad desde la web: edición de perfil, historial de dispositivos conectados y gestión de usuarios.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Vista /perfil para actualizar nombre, biografía y liga favorita, cambiar contraseña y revocar sesiones activas o cerrar todos los dispositivos.',
+      },
+      {
+        category: 'added',
+        text: 'Vista /admin/usuarios exclusiva para rol ADMIN con tabla paginada, búsqueda, cambio de rol y suspensión/reactivación.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.6.0',
+    component: 'web',
+    version: '0.6.0',
+    date: '2026-12-06',
+    title: 'Arquitectura multi-ruta con React Router v7 y sesiones persistentes',
+    summary:
+      'URLs limpias y compartibles para ligas (/liga/:code), partidos en vivo (/en-vivo) y sistema de cuentas que sobrevive al F5.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Enrutamiento completo con guards (RequireAuth, RequireAdmin, GuestOnly) y carga diferida de páginas de cuenta sin cortar el stream SSE.',
+      },
+      {
+        category: 'added',
+        text: 'Access JWT guardado solo en memoria RAM y restauración transparente al recargar usando cookie HttpOnly.',
+      },
+    ],
+  },
+  {
+    id: 'auth-0.1.0',
+    component: 'auth',
+    version: '0.1.0',
+    date: '2026-12-06',
+    title: 'Lanzamiento inicial del microservicio de identidad pichanguinha-auth',
+    summary:
+      'Base criptográfica dedicada con Argon2id, JWT RS256, rotación de cookies HttpOnly y detección de robo de sesión.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Hashing de contraseñas Argon2id, firma asimétrica RSA-2048 publicada vía JWKS y rotación de refresh tokens por family_id.',
+      },
+      {
+        category: 'added',
+        text: 'Rate limiting por IP en endpoints de autenticación y respuestas de error estandarizadas RFC 7807.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.5.5',
+    component: 'web',
+    version: '0.5.5',
+    date: '2026-12-06',
+    title: 'Actualización automática de goles en la pestaña Eventos del Match Center',
+    summary:
+      'Cuando se anota un gol mientras observas el Match Center, los eventos se sincronizan sin resetear tu pestaña actual.',
+    changes: [
+      {
+        category: 'fixed',
+        text: 'Refresco silencioso en MatchCenterModal al cambiar marcador o estado vía SSE, con reintentos si el proveedor demora en publicar eventos y soporte para penales fallados (MISSED_PENALTY).',
+      },
+    ],
+  },
+  {
+    id: 'api-0.5.2',
+    component: 'api',
+    version: '0.5.2',
+    date: '2026-12-06',
+    title: 'Invalidación inmediata de caché de eventos tras goles en vivo',
+    summary:
+      'El backend descarta automáticamente la caché del Match Center apenas cambia el marcador.',
+    changes: [
+      {
+        category: 'fixed',
+        text: 'MatchInsightsService reduce el TTL a 5 s cuando el marcador supera a los eventos de gol registrados y distingue correctamente penales fallados de penales convertidos.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.5.4',
+    component: 'web',
+    version: '0.5.4',
+    date: '2026-12-02',
+    title: 'Horarios relativos de inicio en tu zona horaria local',
+    summary:
+      'Los próximos partidos muestran cuenta regresiva y etiquetas claras como "Próximo a iniciar", "En 25 min", "Hoy" o "Mañana".',
+    changes: [
+      {
+        category: 'added',
+        text: 'Etiquetas temporales relativas actualizadas cada 30 s en tarjetas y Match Center con tooltip de hora exacta.',
+      },
+      {
+        category: 'changed',
+        text: 'Unificación de badges para partidos pospuestos, suspendidos y cancelados.',
+      },
+    ],
+  },
+  {
+    id: 'api-0.5.1',
+    component: 'api',
+    version: '0.5.1',
+    date: '2026-12-02',
+    title: 'Consistencia inmediata de tablas tras el pitazo final',
+    summary:
+      'Evita caídas temporales en puntos y posiciones mientras el proveedor externo consolida su tabla oficial.',
+    changes: [
+      {
+        category: 'fixed',
+        text: 'StandingsReconciliationService mantiene los puntos y goles de partidos recién finalizados sin duplicarlos cuando el proveedor oficial se actualiza.',
+      },
+    ],
+  },
+  {
+    id: 'api-0.5.0',
+    component: 'api',
+    version: '0.5.0',
+    date: '2026-12-02',
+    title: 'Integración de API-Football v3 (Plan Pro) y Bundesliga',
+    summary:
+      'Cobertura ampliada a 9 ligas con estadísticas avanzadas (incluyendo Goles Esperados xG), alineaciones y líderes.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Soporte para API-Football v3 con feed en vivo en una sola llamada, Bundesliga (BL1), métricas xG, cronología VAR y tablas multi-grupo.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.5.2',
+    component: 'web',
+    version: '0.5.2',
+    date: '2026-12-02',
+    title: 'Precisión en tabla en vivo y soporte CSP para escudos oficiales',
+    summary:
+      'Eliminado el doble conteo según proveedor y autorizados escudos de media.api-sports.io.',
+    changes: [
+      {
+        category: 'fixed',
+        text: 'Detección automática de proveedores que ya proyectan marcadores en vivo dentro de su tabla oficial (v0.5.2) y soporte CSP para escudos de API-Football (v0.5.3).',
+      },
+    ],
+  },
+  {
+    id: 'api-0.4.2',
+    component: 'api',
+    version: '0.4.2',
+    date: '2026-12-02',
+    title: 'Modo KICKOFF_WATCH, SSE asíncrono y optimización de consultas',
+    summary:
+      'Mayor estabilidad del servidor ante picos de partidos, telemetría en /health y eliminación de consultas N+1.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Detección temprana de inicios de partido cada 60 s (KICKOFF_WATCH) y métricas de polling en /api/v1/health.',
+      },
+      {
+        category: 'changed',
+        text: 'Llamadas HTTP externas fuera de transacciones SQL, broadcasts SSE asíncronos y carga en lote de estadísticas (v0.4.1).',
+      },
+    ],
+  },
+  {
+    id: 'web-0.5.1',
+    component: 'web',
+    version: '0.5.1',
+    date: '2026-11-30',
+    title: 'Suite de calidad CI/CD, ESLint, Vitest y seguridad HTTP',
+    summary:
+      'Integración continua automatizada en GitHub Actions, pruebas de componentes y cabeceras de seguridad en Vercel.',
+    changes: [
+      {
+        category: 'added',
+        text: 'ESLint 9, Vitest + React Testing Library, workflow CI y región accesible aria-live para goles en vivo.',
+      },
+      {
+        category: 'changed',
+        text: 'Cabeceras Strict-Transport-Security, Permissions-Policy y Content-Security-Policy estricta.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.5.0',
+    component: 'web',
+    version: '0.5.0',
+    date: '2026-11-30',
+    title: 'Tabla de posiciones proyectada en vivo (En vivo | Oficial)',
+    summary:
+      'Visualiza cómo cambia la tabla de tu liga minuto a minuto mientras se juegan los partidos.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Selector En vivo | Oficial con indicadores de subida/bajada (▲/▼), puntos sumados (+3/+1), chips clickeables hacia el Match Center y scrollbar minimalista.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.4.0',
+    component: 'web',
+    version: '0.4.0',
+    date: '2026-11-30',
+    title: 'Match Center completo y Estadísticas de Liga',
+    summary:
+      'Modal de análisis profundo por partido (ataque, posesión, eventos, alineaciones y previa) más rankings de goleadores.',
+    changes: [
+      {
+        category: 'added',
+        text: 'MatchCenterModal con 4 pestañas (Estadísticas, Eventos, Alineaciones, Previa) y panel LeagueStatsPanel con KPIs y Top Goleadores / Asistidores.',
+      },
+    ],
+  },
+  {
+    id: 'api-0.4.0',
+    component: 'api',
+    version: '0.4.0',
+    date: '2026-11-30',
+    title: 'API de Match Center, Goleadores y Tablas Multi-grupo',
+    summary:
+      'Endpoints enriquecidos con estadísticas agrupadas, alineaciones, forma reciente y zonas de clasificación.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Nuevos endpoints /api/v1/matches/{id}/details y /api/v1/competitions/{code}/leaders con caché TTL.',
+      },
+      {
+        category: 'added',
+        text: 'Migración Flyway V2 con grupos/conferencias y zonas de clasificación (v0.3.0) + soporte de Primera División Chile, Liga Argentina y MLS (v0.2.0).',
+      },
+    ],
+  },
+  {
+    id: 'web-0.3.0',
+    component: 'web',
+    version: '0.3.0',
+    date: '2026-11-30',
+    title: 'Conferencias/Grupos, Zonas de clasificación y Optimización de escudos',
+    summary:
+      'Soporte visual para ligas por zonas o grupos (MLS, Argentina, Libertadores), barras de clasificación y skeletons de carga.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Pestañas por conferencia/zona/grupo, leyenda de clasificación/descenso, redimensionado rápido de escudos y skeletons shimmer.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.2.0',
+    component: 'web',
+    version: '0.2.0',
+    date: '2026-11-30',
+    title: 'Resiliencia SSE, barra En Vivo Ahora y diseño responsive móvil',
+    summary:
+      'Reconexión automática con backoff exponencial, filtros de estado y experiencia optimizada para pantallas pequeñas.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Barra LiveNowStrip, filtros Todos/En vivo/Próximos/Finalizados, vista móvil por pestañas e indicador discreto de versión.',
+      },
+      {
+        category: 'changed',
+        text: 'Carga inicial paralela y cliente HTTP con AbortController + parseo de errores RFC 7807.',
+      },
+    ],
+  },
+  {
+    id: 'web-0.1.0',
+    component: 'web',
+    version: '0.1.0',
+    date: '2026-11-28',
+    title: 'Lanzamiento inicial de Pichanguinha FC Web',
+    summary:
+      'Primera versión del tablero de marcadores en tiempo real en React 19 + TypeScript conectado por REST y SSE.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Tablero en vivo por competición con actualización automática vía Server-Sent Events y despliegue inicial en Vercel.',
+      },
+    ],
+  },
+  {
+    id: 'api-0.1.0',
+    component: 'api',
+    version: '0.1.0',
+    date: '2026-11-28',
+    title: 'Lanzamiento inicial de Pichanguinha FC Core API',
+    summary:
+      'Backend Java 25 + Spring Boot 4.2 con PostgreSQL 16, Flyway y streaming SSE de marcadores.',
+    changes: [
+      {
+        category: 'added',
+        text: 'Esquema SQL inicial, adaptadores de datos deportivos, polling adaptativo y difusión de eventos SSE.',
+      },
+    ],
+  },
+];

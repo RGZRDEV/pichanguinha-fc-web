@@ -128,13 +128,19 @@ export function LeagueSidebar({
         )}
       </nav>
 
-      <footer
-        className="sidebar-version"
-        title={apiVersion ? `Web v${__APP_VERSION__} · API v${apiVersion}` : `Web v${__APP_VERSION__}`}
+      <Link
+        to={ROUTES.CHANGELOG}
+        className="sidebar-version sidebar-version-link"
+        title={
+          apiVersion
+            ? `Web v${__APP_VERSION__} · API v${apiVersion} — Ver historial de novedades`
+            : `Web v${__APP_VERSION__} — Ver historial de novedades`
+        }
       >
         <span>v{__APP_VERSION__}</span>
         {apiVersion && <span className="sidebar-version-api">API v{apiVersion}</span>}
-      </footer>
+        <span className="sidebar-version-cta">Novedades →</span>
+      </Link>
     </aside>
   );
 }

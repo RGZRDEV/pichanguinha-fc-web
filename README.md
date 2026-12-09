@@ -71,6 +71,7 @@ flowchart TB
 | **`/`** | Tablero principal: partidos por liga, filtros y barra de estado SSE en vivo. | Público |
 | **`/en-vivo`** | Vista filtrada exclusivamente con los partidos que se están jugando ahora mismo. | Público |
 | **`/liga/:code`** | Vista dedicada de una competición (`PL`, `CHI`, `CLI`, `ARG`, `MLS`, `PD`, `CL`, `SA`, `BL1`) con tabla de posiciones, zonas y goleadores. | Público |
+| **`/novedades`** | Historial interactivo de versiones y mejoras lanzadas en Web, Core API y Auth API, con estado y versión en vivo. | Público |
 | **`/login`** | Inicio de sesión (incluye paso automático de verificación 2FA si la cuenta lo tiene activo). | Solo invitados |
 | **`/register`** | Creación de cuenta nueva con medidor visual de fortaleza de contraseña. | Solo invitados |
 | **`/forgot-password`** | Solicitud de enlace para restablecer contraseña olvidada. | Público |
