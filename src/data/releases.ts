@@ -55,6 +55,30 @@ export const CATEGORY_META: Record<ChangeCategory, { label: string }> = {
  */
 export const RELEASES: ReleaseEntry[] = [
   {
+    id: 'web-0.11.1',
+    component: 'web',
+    version: '0.11.1',
+    date: '2026-12-09',
+    title: 'Estabilización Visual: Drawer Móvil en Portal, Sidebar de Escritorio y Contraste Diurno',
+    summary:
+      'Correcciones de interfaz en producción tras pruebas de usuario: drawer móvil sobre todo el contenido, alineación del botón de colapso en escritorio y contraste WCAG en Modo Día Soft Slate.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'fixed',
+        text: 'Drawer móvil de AccountNav renderizado en document.body mediante React createPortal (z-index: 2000 y bloqueo de scroll) para superponerse siempre sobre tarjetas y headers.',
+      },
+      {
+        category: 'fixed',
+        text: 'Corregida la especificidad de .conn-badge.mobile-conn-badge para ocultar el indicador móvil en escritorio y alinear limpiamente el título y el botón « en la barra lateral.',
+      },
+      {
+        category: 'fixed',
+        text: 'Ajustado el contraste del Modo Día ("Soft Slate") en encabezados de tabla, puntos, diferencia de goles, zonas, rachas, KPIs, badges y modal Match Center.',
+      },
+    ],
+  },
+  {
     id: 'web-0.11.0',
     component: 'web',
     version: '0.11.0',
@@ -62,7 +86,6 @@ export const RELEASES: ReleaseEntry[] = [
     title: 'Modo Día Soft Slate, Drawer Móvil, Toasts de Alta Visibilidad y Responsividad Total',
     summary:
       'Rediseño integral de usabilidad y arquitectura de información: tema Día/Nocturno, menú lateral contraíble, notificaciones Toast con escudo en goles favoritos, tarjetas móviles y nuevo pie de página.',
-    isLatestForComponent: true,
     changes: [
       {
         category: 'added',
