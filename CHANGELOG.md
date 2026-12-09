@@ -2,6 +2,26 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.12.0] - 2026-12-09
+
+### Added
+- **Preferencias persistentes por cuenta (`PreferencesContext` + `TimeFormatToggle`):**
+  - Nuevo selector **`24h` / `12h`** sincronizado bidireccionalmente con `pichanguinha-auth` (`PATCH /api/v1/me/preferences`) junto al **Tema (`Nocturno` / `Día`)**, con respaldo automático en `localStorage` y Toast de confirmación.
+  - Aplicado en horarios de partidos ([`matchSchedule.ts`](./src/utils/matchSchedule.ts)), tarjetas, *Match Center*, "Último push" en vivo, sesiones de `/perfil` y listado `/admin/usuarios`.
+- **Menú de perfil agrupado en Escritorio y Móvil ([`AccountNav.tsx`](./src/components/layout/AccountNav.tsx)):**
+  - En escritorio, trigger compacto de perfil que despliega secciones agrupadas por categoría (**Cuenta**, **Plataforma**, **Preferencias**) reduciendo la carga visual del header; mismo orden agrupado en tarjetas dentro del drawer móvil.
+- **Canales "Dónde ver" (Chile / LATAM) y resúmenes YouTube en `MatchCenterModal`:**
+  - Nueva guía visual de TV / Streaming / TV Abierta prioritaria para **🇨🇱 Chile** y fallback **🌎 LATAM** en partidos próximos y en vivo.
+  - Nueva pestaña **`▶ Resumen`** exclusiva para partidos `FINISHED` con carga diferida bajo demanda (`GET /api/v1/matches/{id}/media`), miniatura *click-to-play* (`youtube-nocookie.com`), botón directo fallback a YouTube y formulario inline para curación `ADMIN`.
+- **Auditoría automatizada de UI, layout y contraste real (`npm run test:ui`):**
+  - Nuevo script [`scripts/ui-audit.mjs`](./scripts/ui-audit.mjs) con `playwright-core` sobre Chrome headless validando escritorio (`1440×900`) y móvil (`390×844`), contraste WCAG AA en Modo Día, cero desbordamiento horizontal y persistencia tras `F5`.
+
+### Changed & Fixed
+- Ocultado `.brand-dot` en escritorio cuando la barra lateral de ligas está colapsada ([`App.css`](./src/App.css)).
+- [`LiveTickerBar.tsx`](./src/components/LiveTickerBar.tsx): botón `⚡ Simular Gol Live` ejecuta directamente con Bearer JWT cuando el usuario tiene rol `ADMIN` (sin pedir `X-API-Key`).
+- Corrección de layout móvil (control único de perfil y topbar en una línea) y contraste completo en Modo Día sobre `/favoritos`, tarjetas `EN VIVO AHORA` y pastillas `.live-pill` de ligas en vivo.
+- Limpieza de cabeceras en [`vercel.json`](./vercel.json): eliminada la directiva deprecada `browsing-topics=()` de `Permissions-Policy`, `Referrer-Policy` ajustado a `strict-origin-when-cross-origin` y CSP habilitando `youtube-nocookie.com` e `i.ytimg.com`.
+
 ## [0.11.1] - 2026-12-09
 
 ### Fixed
