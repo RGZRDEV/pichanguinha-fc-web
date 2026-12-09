@@ -32,13 +32,13 @@ export const COMPONENT_META: Record<
     label: 'Core API (Fútbol)',
     shortLabel: 'Core API',
     repoName: 'pichanguinha-fc',
-    fallbackVersion: '0.6.2',
+    fallbackVersion: '0.7.0',
   },
   auth: {
     label: 'Auth API (Seguridad)',
     shortLabel: 'Auth API',
     repoName: 'pichanguinha-auth',
-    fallbackVersion: '0.2.2',
+    fallbackVersion: '0.3.0',
   },
 };
 
@@ -55,6 +55,82 @@ export const CATEGORY_META: Record<ChangeCategory, { label: string }> = {
  */
 export const RELEASES: ReleaseEntry[] = [
   {
+    id: 'web-0.12.0',
+    component: 'web',
+    version: '0.12.0',
+    date: '2026-12-09',
+    title: 'Preferencias Persistentes (12h/24h + Tema), Menú Agrupado, Dónde Ver y Resúmenes YouTube',
+    summary:
+      'Personalización sincronizada por cuenta de usuario, nueva navegación compacta por categorías en escritorio y móvil, canales oficiales en Chile/LATAM y resúmenes YouTube bajo demanda.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'added',
+        text: 'Selector de formato horario 24h / 12h sincronizado junto al Tema Nocturno/Día directamente con tu cuenta de usuario y reflejado en partidos, eventos y sesiones.',
+      },
+      {
+        category: 'added',
+        text: 'Menú de perfil agrupado por categorías (Cuenta, Plataforma, Preferencias) en escritorio y móvil, eliminando el punto verde flotante al colapsar la barra lateral.',
+      },
+      {
+        category: 'added',
+        text: 'Guía "Dónde ver" (prioridad Chile 🇨🇱 y cobertura LATAM 🌎) en partidos próximos/en vivo y pestaña "▶ Resumen" en YouTube bajo demanda para partidos finalizados (con curación Admin).',
+      },
+      {
+        category: 'changed',
+        text: 'Simulador en vivo en un clic para cuentas ADMIN sin solicitar API Key y nueva suite de auditoría visual automática en Chrome real (npm run test:ui).',
+      },
+      {
+        category: 'fixed',
+        text: 'Corregida la cabecera móvil en una sola fila sin perfil duplicado, contraste WCAG en Modo Día sobre /favoritos, EN VIVO AHORA y contadores verdes de ligas, y eliminado warning de browsing-topics en Chrome.',
+      },
+    ],
+  },
+  {
+    id: 'api-0.7.0',
+    component: 'api',
+    version: '0.7.0',
+    date: '2026-12-09',
+    title: 'Catálogo de Transmisión Chile / LATAM y Resúmenes YouTube con Caché DB',
+    summary:
+      'Exposición de canales oficiales por torneo y partido (con overrides administrativos) y motor híbrido bajo demanda para resúmenes en YouTube con caché permanente en PostgreSQL.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'added',
+        text: 'BroadcastCatalogService resuelve señales de TV, Streaming y TV Abierta priorizando Chile y con respaldo Latinoamérica (MLS/Apple TV) dentro del Match Center.',
+      },
+      {
+        category: 'added',
+        text: 'YouTubeHighlightsService + migración Flyway V4 (match_media_cache): solo consulta partidos finalizados, guarda caché en PostgreSQL y ofrece fallback directo a YouTube.',
+      },
+      {
+        category: 'added',
+        text: 'Nuevos endpoints públicos y administrativos (/api/v1/matches/{id}/media y /api/v1/admin/matches/{id}/{media,broadcast}) documentados en Swagger.',
+      },
+    ],
+  },
+  {
+    id: 'auth-0.3.0',
+    component: 'auth',
+    version: '0.3.0',
+    date: '2026-12-09',
+    title: 'Persistencia de Preferencias de Visualización (12h/24h y Tema)',
+    summary:
+      'Sincronización multi-dispositivo de preferencias personales de interfaz directamente en la cuenta PostgreSQL de cada usuario.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'added',
+        text: 'Migración Flyway V2__add_user_preferences.sql añadiendo columnas time_format y preferred_theme en users.',
+      },
+      {
+        category: 'added',
+        text: 'Nuevo endpoint PATCH /api/v1/me/preferences y soporte en UserProfileResponse / UpdateProfileRequest con pruebas de integración y Swagger.',
+      },
+    ],
+  },
+  {
     id: 'web-0.11.1',
     component: 'web',
     version: '0.11.1',
@@ -62,7 +138,6 @@ export const RELEASES: ReleaseEntry[] = [
     title: 'Estabilización Visual: Drawer Móvil en Portal, Sidebar de Escritorio y Contraste Diurno',
     summary:
       'Correcciones de interfaz en producción tras pruebas de usuario: drawer móvil sobre todo el contenido, alineación del botón de colapso en escritorio y contraste WCAG en Modo Día Soft Slate.',
-    isLatestForComponent: true,
     changes: [
       {
         category: 'fixed',
@@ -159,7 +234,6 @@ export const RELEASES: ReleaseEntry[] = [
     title: 'Swagger ultra-descriptivo en todos los DTOs y guía multi-dispositivo',
     summary:
       'Documentación interactiva OpenAPI 3 ampliada con contexto funcional en cada endpoint, servidor y esquema de respuesta.',
-    isLatestForComponent: true,
     changes: [
       {
         category: 'docs',
@@ -179,7 +253,6 @@ export const RELEASES: ReleaseEntry[] = [
     title: 'Swagger completo en Auth API y onboarding paso a paso',
     summary:
       'Todos los endpoints y 22 DTOs de autenticación documentados en detalle con su finalidad y efecto interno.',
-    isLatestForComponent: true,
     changes: [
       {
         category: 'docs',

@@ -1,3 +1,4 @@
+import type { TimeFormat } from '../types/auth';
 import type { Match } from '../types/football';
 
 export type MatchBadgeTone = 'live' | 'imminent' | 'today' | 'disrupted' | 'finished' | 'scheduled';
@@ -27,19 +28,21 @@ function isNextLocalDay(target: Date, now: Date): boolean {
   return isSameLocalDay(target, tomorrow);
 }
 
-export function formatTimeOnly(date: Date): string {
+export function formatTimeOnly(date: Date, timeFormat: TimeFormat = '24h'): string {
   return new Intl.DateTimeFormat('es-CL', {
     hour: '2-digit',
     minute: '2-digit',
+    hour12: timeFormat === '12h',
   }).format(date);
 }
 
-export function formatFullDateTime(date: Date): string {
+export function formatFullDateTime(date: Date, timeFormat: TimeFormat = '24h'): string {
   return new Intl.DateTimeFormat('es-CL', {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    hour12: timeFormat === '12h',
   }).format(date);
 }
 
@@ -55,7 +58,8 @@ function resolveDayTooltip(kickoff: Date, now: Date, timeStr: string, fullStr: s
 
 export function formatUpcomingKickoffBadge(
   iso: string,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  timeFormat: TimeFormat = '24h'
 ): MatchStatusBadge {
   const kickoff = new Date(iso);
   if (Number.isNaN(kickoff.getTime())) {
@@ -64,8 +68,8 @@ export function formatUpcomingKickoffBadge(
 
   const now = new Date(nowMs);
   const diffMs = kickoff.getTime() - nowMs;
-  const timeStr = formatTimeOnly(kickoff);
-  const fullStr = formatFullDateTime(kickoff);
+  const timeStr = formatTimeOnly(kickoff, timeFormat);
+  const fullStr = formatFullDateTime(kickoff, timeFormat);
 
   // Ventana inminente: desde 5 min antes hasta 15 min después mientras el proveedor cambia a IN_PLAY
   if (diffMs <= IMMINENT_BEFORE_MS && diffMs >= -IMMINENT_GRACE_AFTER_MS) {
@@ -113,7 +117,11 @@ export function formatUpcomingKickoffBadge(
   };
 }
 
-export function getMatchStatusBadge(match: Match, nowMs: number = Date.now()): MatchStatusBadge {
+export function getMatchStatusBadge(
+  match: Match,
+  nowMs: number = Date.now(),
+  timeFormat: TimeFormat = '24h'
+): MatchStatusBadge {
   switch (match.status) {
     case 'IN_PLAY':
       return {
@@ -152,6 +160,6 @@ export function getMatchStatusBadge(match: Match, nowMs: number = Date.now()): M
         showPulseDot: false,
       };
     default:
-      return formatUpcomingKickoffBadge(match.utcDate, nowMs);
+      return formatUpcomingKickoffBadge(match.utcDate, nowMs, timeFormat);
   }
 }

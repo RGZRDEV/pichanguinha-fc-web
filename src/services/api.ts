@@ -3,7 +3,9 @@ import type {
   CompetitionLeaders,
   HealthStatus,
   Match,
+  MatchBroadcastInfo,
   MatchDetail,
+  MatchHighlights,
   Standing,
   Team,
 } from '../types/football';
@@ -242,6 +244,39 @@ export const footballApi = {
     fetchJson<Match[]>('/matches/live', options),
   getMatchDetails: (matchId: number, options?: ApiRequestOptions) =>
     fetchJson<MatchDetail>(`/matches/${matchId}/details`, options),
+  getMatchMedia: (matchId: number, options?: ApiRequestOptions) =>
+    fetchJson<MatchHighlights>(`/matches/${matchId}/media`, options),
+  saveMatchMedia: (
+    matchId: number,
+    payload: { youtubeUrlOrId: string; title?: string | null; channelName?: string | null; embeddable?: boolean },
+    options?: ApiRequestOptions
+  ) =>
+    fetchAuthCoreJson<MatchHighlights>(`/admin/matches/${matchId}/media`, {
+      ...options,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  deleteMatchMedia: (matchId: number, options?: ApiRequestOptions) =>
+    fetchAuthCoreJson<void>(`/admin/matches/${matchId}/media`, {
+      ...options,
+      method: 'DELETE',
+    }),
+  saveMatchBroadcast: (
+    matchId: number,
+    payload: {
+      region: 'CL' | 'LATAM';
+      channels: { name: string; type: string; detail?: string | null }[];
+      note?: string | null;
+    },
+    options?: ApiRequestOptions
+  ) =>
+    fetchAuthCoreJson<MatchBroadcastInfo>(`/admin/matches/${matchId}/broadcast`, {
+      ...options,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
   getStandings: (code: string, options?: ApiRequestOptions) =>
     fetchJson<Standing[]>(`/competitions/${encodeURIComponent(code)}/standings`, options),
   getCompetitionLeaders: (code: string, options?: ApiRequestOptions) =>
@@ -277,6 +312,14 @@ export const footballApi = {
         headers: {
           'X-API-Key': apiKey,
         },
+      }
+    ),
+  triggerSimulatorTickWithAuth: (forceGoal = true, options?: ApiRequestOptions) =>
+    fetchAuthCoreJson<{ matchesChanged: number; standingsChanged: number }>(
+      `/admin/simulator/tick?forceGoal=${forceGoal}`,
+      {
+        ...options,
+        method: 'POST',
       }
     ),
 };

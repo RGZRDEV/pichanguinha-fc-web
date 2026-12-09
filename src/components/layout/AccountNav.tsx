@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../routes/paths';
 import { ThemeToggle } from './ThemeToggle';
+import { TimeFormatToggle } from './TimeFormatToggle';
 
 function getInitials(displayName?: string | null, username?: string | null): string {
   const source = (displayName || username || 'PF').trim();
@@ -14,27 +15,133 @@ function getInitials(displayName?: string | null, username?: string | null): str
   return source.slice(0, 2).toUpperCase();
 }
 
+interface GroupedMenuSectionsProps {
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  isUserPresent: boolean;
+  variant: 'desktop' | 'mobile';
+}
+
+function GroupedMenuSections({
+  isAuthenticated,
+  isAdmin,
+  isUserPresent,
+  variant,
+}: GroupedMenuSectionsProps) {
+  const itemClass = ({ isActive }: { isActive: boolean }) =>
+    `${variant === 'desktop' ? 'account-menu-item' : 'mobile-drawer-link'} ${
+      isActive ? 'is-active' : ''
+    }`;
+
+  return (
+    <>
+      <div className="drawer-group-section">
+        <span className="mobile-drawer-section-title">Cuenta</span>
+        <div className="drawer-group-card">
+          {isAuthenticated && isUserPresent ? (
+            <>
+              <NavLink to={ROUTES.FAVORITES} className={itemClass}>
+                <span>★ Mis Favoritos</span>
+              </NavLink>
+              <NavLink to={ROUTES.PROFILE} className={itemClass}>
+                <span>Mi Perfil y Seguridad</span>
+              </NavLink>
+              {isAdmin && (
+                <NavLink to={ROUTES.ADMIN_USERS} className={itemClass}>
+                  <span>Panel de Administración</span>
+                </NavLink>
+              )}
+            </>
+          ) : (
+            <>
+              <NavLink to={ROUTES.LOGIN} className={itemClass}>
+                <span>Iniciar sesión</span>
+              </NavLink>
+              <NavLink
+                to={ROUTES.REGISTER}
+                className={({ isActive }) =>
+                  `${variant === 'desktop' ? 'account-menu-item' : 'mobile-drawer-link'} is-highlight ${
+                    isActive ? 'is-active' : ''
+                  }`
+                }
+              >
+                <span>Crear cuenta</span>
+              </NavLink>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="drawer-group-section">
+        <span className="mobile-drawer-section-title">Plataforma</span>
+        <div className="drawer-group-card">
+          <NavLink to={ROUTES.CHANGELOG} className={itemClass}>
+            <span>Novedades y versiones</span>
+          </NavLink>
+          <a
+            href="https://api.pichanguinha.dev/swagger-ui.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={variant === 'desktop' ? 'account-menu-item' : 'mobile-drawer-link'}
+          >
+            <span>API Docs (Swagger)</span>
+          </a>
+        </div>
+      </div>
+
+      <div className="drawer-group-section">
+        <span className="mobile-drawer-section-title">Preferencias</span>
+        <div className="drawer-group-card">
+          <div className="drawer-pref-row">
+            <span>Tema</span>
+            <ThemeToggle variant="segmented" />
+          </div>
+          <div className="drawer-pref-row">
+            <span>Horario</span>
+            <TimeFormatToggle compact />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function AccountNav() {
   const { isBootstrapping, isAuthenticated, isAdmin, user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
+  const desktopWrapRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
     setDrawerOpen(false);
+    setDesktopMenuOpen(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!drawerOpen && !desktopMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setDrawerOpen(false);
+        setDesktopMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [drawerOpen]);
+  }, [drawerOpen, desktopMenuOpen]);
+
+  useEffect(() => {
+    if (!desktopMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (desktopWrapRef.current && !desktopWrapRef.current.contains(e.target as Node)) {
+        setDesktopMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [desktopMenuOpen]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -50,6 +157,7 @@ export function AccountNav() {
     try {
       await logout();
       setDrawerOpen(false);
+      setDesktopMenuOpen(false);
       navigate(ROUTES.HOME);
     } finally {
       setSigningOut(false);
@@ -81,40 +189,70 @@ export function AccountNav() {
           </Link>
         </nav>
       ) : (
-        <nav className="account-nav account-nav-desktop" aria-label="Cuenta de usuario">
+        <div ref={desktopWrapRef} className="account-nav account-nav-desktop account-dropdown-wrap">
           <NavLink
             to={ROUTES.FAVORITES}
-            className={({ isActive }) => `account-link ${isActive ? 'active' : ''}`}
+            className={({ isActive }) => `account-link account-quick-fav ${isActive ? 'active' : ''}`}
           >
             ★ Favoritos
           </NavLink>
 
-          <NavLink
-            to={ROUTES.PROFILE}
-            className={({ isActive }) => `account-link account-profile-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="account-user-name">{user.displayName || user.username}</span>
-            <span className={`role-pill ${isAdmin ? 'is-admin' : ''}`}>{user.role}</span>
-          </NavLink>
-
-          {isAdmin && (
-            <NavLink
-              to={ROUTES.ADMIN_USERS}
-              className={({ isActive }) => `account-link ${isActive ? 'active' : ''}`}
-            >
-              Admin
-            </NavLink>
-          )}
-
           <button
             type="button"
-            className="account-btn subtle"
-            disabled={signingOut}
-            onClick={() => void handleLogout()}
+            className={`account-dropdown-trigger ${desktopMenuOpen ? 'is-open' : ''}`}
+            aria-label="Menú de cuenta en escritorio"
+            aria-expanded={desktopMenuOpen}
+            aria-haspopup="menu"
+            onClick={() => setDesktopMenuOpen((prev) => !prev)}
           >
-            {signingOut ? 'Saliendo...' : 'Salir'}
+            <span className="account-trigger-avatar">{initials}</span>
+            <span className="account-user-name">{user.displayName || user.username}</span>
+            <span className={`role-pill ${isAdmin ? 'is-admin' : ''}`}>{user.role}</span>
+            <span className="account-trigger-chevron" aria-hidden="true">
+              {desktopMenuOpen ? '▴' : '▾'}
+            </span>
           </button>
-        </nav>
+
+          {desktopMenuOpen && (
+            <div
+              className="account-desktop-dropdown"
+              role="region"
+              aria-label="Opciones de cuenta"
+            >
+              <div className="account-desktop-dropdown-head">
+                <span className="drawer-avatar-badge">{initials}</span>
+                <div className="mobile-drawer-user-meta">
+                  <strong>{user.displayName || user.username}</strong>
+                  <div className="mobile-drawer-user-sub">
+                    <span>@{user.username}</span>
+                    <span className={`role-pill ${isAdmin ? 'is-admin' : ''}`}>{user.role}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="account-desktop-dropdown-body">
+                <GroupedMenuSections
+                  isAuthenticated={isAuthenticated}
+                  isAdmin={isAdmin}
+                  isUserPresent={Boolean(user)}
+                  variant="desktop"
+                />
+              </div>
+
+              <div className="account-desktop-dropdown-foot">
+                <button
+                  type="button"
+                  className="account-btn danger mobile-drawer-logout"
+                  disabled={signingOut}
+                  onClick={() => void handleLogout()}
+                >
+                  {signingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}
+                </button>
+                <span className="mobile-drawer-version">Web v{__APP_VERSION__}</span>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       <button
@@ -140,132 +278,70 @@ export function AccountNav() {
             role="presentation"
             onClick={() => setDrawerOpen(false)}
           >
-          <aside
-            id="mobile-account-drawer"
-            className="mobile-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menú de cuenta y opciones"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mobile-drawer-header">
-              {isAuthenticated && user ? (
-                <div className="mobile-drawer-user">
-                  <span className="drawer-avatar-badge">{initials}</span>
-                  <div className="mobile-drawer-user-meta">
-                    <strong>{user.displayName || user.username}</strong>
-                    <div className="mobile-drawer-user-sub">
-                      <span>@{user.username}</span>
-                      <span className={`role-pill ${isAdmin ? 'is-admin' : ''}`}>{user.role}</span>
+            <aside
+              id="mobile-account-drawer"
+              className="mobile-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menú de cuenta y opciones"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mobile-drawer-header">
+                {isAuthenticated && user ? (
+                  <div className="mobile-drawer-user">
+                    <span className="drawer-avatar-badge">{initials}</span>
+                    <div className="mobile-drawer-user-meta">
+                      <strong>{user.displayName || user.username}</strong>
+                      <div className="mobile-drawer-user-sub">
+                        <span>@{user.username}</span>
+                        <span className={`role-pill ${isAdmin ? 'is-admin' : ''}`}>{user.role}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <div className="mobile-drawer-user">
-                  <span className="brand-dot" />
-                  <div className="mobile-drawer-user-meta">
-                    <strong>Pichanguinha FC</strong>
-                    <span>Cuenta y opciones</span>
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="button"
-                className="mobile-drawer-close"
-                aria-label="Cerrar menú"
-                onClick={() => setDrawerOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="mobile-drawer-body">
-              <div className="mobile-drawer-section">
-                <span className="mobile-drawer-section-title">Cuenta</span>
-                {isAuthenticated && user ? (
-                  <>
-                    <NavLink
-                      to={ROUTES.FAVORITES}
-                      className={({ isActive }) => `mobile-drawer-link ${isActive ? 'is-active' : ''}`}
-                    >
-                      <span>★ Mis Favoritos</span>
-                    </NavLink>
-                    <NavLink
-                      to={ROUTES.PROFILE}
-                      className={({ isActive }) => `mobile-drawer-link ${isActive ? 'is-active' : ''}`}
-                    >
-                      <span>Mi Perfil y Seguridad</span>
-                    </NavLink>
-                    {isAdmin && (
-                      <NavLink
-                        to={ROUTES.ADMIN_USERS}
-                        className={({ isActive }) => `mobile-drawer-link ${isActive ? 'is-active' : ''}`}
-                      >
-                        <span>Panel de Administración</span>
-                      </NavLink>
-                    )}
-                  </>
                 ) : (
-                  <>
-                    <NavLink
-                      to={ROUTES.LOGIN}
-                      className={({ isActive }) => `mobile-drawer-link ${isActive ? 'is-active' : ''}`}
-                    >
-                      <span>Iniciar sesión</span>
-                    </NavLink>
-                    <NavLink
-                      to={ROUTES.REGISTER}
-                      className={({ isActive }) => `mobile-drawer-link is-highlight ${isActive ? 'is-active' : ''}`}
-                    >
-                      <span>Crear cuenta</span>
-                    </NavLink>
-                  </>
+                  <div className="mobile-drawer-user">
+                    <span className="brand-dot" />
+                    <div className="mobile-drawer-user-meta">
+                      <strong>Pichanguinha FC</strong>
+                      <span>Cuenta y opciones</span>
+                    </div>
+                  </div>
                 )}
-              </div>
 
-              <div className="mobile-drawer-section">
-                <span className="mobile-drawer-section-title">Plataforma</span>
-                <NavLink
-                  to={ROUTES.CHANGELOG}
-                  className={({ isActive }) => `mobile-drawer-link ${isActive ? 'is-active' : ''}`}
-                >
-                  <span>Novedades y versiones</span>
-                </NavLink>
-                <a
-                  href="https://api.pichanguinha.dev/swagger-ui.html"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mobile-drawer-link"
-                >
-                  <span>API Docs (Swagger)</span>
-                </a>
-              </div>
-
-              <div className="mobile-drawer-section">
-                <span className="mobile-drawer-section-title">Apariencia</span>
-                <div className="mobile-drawer-theme-row">
-                  <span>Tema</span>
-                  <ThemeToggle variant="segmented" />
-                </div>
-              </div>
-            </div>
-
-            <div className="mobile-drawer-footer">
-              {isAuthenticated && user && (
                 <button
                   type="button"
-                  className="account-btn danger mobile-drawer-logout"
-                  disabled={signingOut}
-                  onClick={() => void handleLogout()}
+                  className="mobile-drawer-close"
+                  aria-label="Cerrar menú"
+                  onClick={() => setDrawerOpen(false)}
                 >
-                  {signingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}
+                  ×
                 </button>
-              )}
-              <span className="mobile-drawer-version">Web v{__APP_VERSION__}</span>
-            </div>
-          </aside>
-        </div>,
+              </div>
+
+              <div className="mobile-drawer-body">
+                <GroupedMenuSections
+                  isAuthenticated={isAuthenticated}
+                  isAdmin={isAdmin}
+                  isUserPresent={Boolean(user)}
+                  variant="mobile"
+                />
+              </div>
+
+              <div className="mobile-drawer-footer">
+                {isAuthenticated && user && (
+                  <button
+                    type="button"
+                    className="account-btn danger mobile-drawer-logout"
+                    disabled={signingOut}
+                    onClick={() => void handleLogout()}
+                  >
+                    {signingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}
+                  </button>
+                )}
+                <span className="mobile-drawer-version">Web v{__APP_VERSION__}</span>
+              </div>
+            </aside>
+          </div>,
           document.body,
         )}
     </>

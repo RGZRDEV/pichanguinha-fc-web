@@ -173,6 +173,36 @@ export interface TeamRecentForm {
   matches: RecentMatchSummary[];
 }
 
+export interface BroadcastChannel {
+  name: string;
+  type: 'TV' | 'STREAMING' | 'FREE_TV' | string;
+  detail: string | null;
+}
+
+export interface MatchBroadcastInfo {
+  region: 'CL' | 'LATAM' | string;
+  regionLabel: string;
+  channels: BroadcastChannel[];
+  note: string | null;
+  isOverride: boolean;
+}
+
+export interface MatchHighlights {
+  matchId: number;
+  available: boolean;
+  status: 'RESOLVED' | 'FALLBACK_SEARCH' | 'NOT_FINISHED' | string;
+  youtubeVideoId: string | null;
+  embedUrl: string | null;
+  watchUrl: string | null;
+  title: string | null;
+  channelName: string | null;
+  thumbnailUrl: string | null;
+  embeddable: boolean;
+  source: 'YOUTUBE_API' | 'ADMIN_CURATED' | 'SEARCH_FALLBACK' | 'NONE' | string;
+  searchFallbackUrl: string;
+  resolvedAt: string | null;
+}
+
 export interface MatchDetail {
   match: Match;
   venueInfo: MatchVenueInfo | null;
@@ -181,6 +211,7 @@ export interface MatchDetail {
   lineups: TeamLineup[];
   recentForm: TeamRecentForm[];
   fetchedAt: string;
+  broadcast?: MatchBroadcastInfo | null;
 }
 
 export interface PlayerLeader {

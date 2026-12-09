@@ -1,3 +1,4 @@
+import { useOptionalPreferences } from '../../context/PreferencesContext';
 import { useTheme } from '../../context/ThemeContext';
 
 interface ThemeToggleProps {
@@ -5,7 +6,16 @@ interface ThemeToggleProps {
 }
 
 export function ThemeToggle({ variant = 'icon' }: ThemeToggleProps) {
-  const { theme, isLight, setTheme, toggleTheme } = useTheme();
+  const { theme, isLight, setTheme } = useTheme();
+  const prefs = useOptionalPreferences();
+
+  const applyTheme = (next: 'dark' | 'light') => {
+    if (prefs) {
+      prefs.setPreferredTheme(next);
+    } else {
+      setTheme(next);
+    }
+  };
 
   if (variant === 'segmented') {
     return (
@@ -14,7 +24,7 @@ export function ThemeToggle({ variant = 'icon' }: ThemeToggleProps) {
           type="button"
           className={`theme-seg-btn ${theme === 'dark' ? 'is-active' : ''}`}
           aria-pressed={theme === 'dark'}
-          onClick={() => setTheme('dark')}
+          onClick={() => applyTheme('dark')}
         >
           <span aria-hidden="true">🌙</span>
           <span>Nocturno</span>
@@ -23,7 +33,7 @@ export function ThemeToggle({ variant = 'icon' }: ThemeToggleProps) {
           type="button"
           className={`theme-seg-btn ${theme === 'light' ? 'is-active' : ''}`}
           aria-pressed={theme === 'light'}
-          onClick={() => setTheme('light')}
+          onClick={() => applyTheme('light')}
         >
           <span aria-hidden="true">☀️</span>
           <span>Día</span>
@@ -38,7 +48,7 @@ export function ThemeToggle({ variant = 'icon' }: ThemeToggleProps) {
       className="theme-toggle-btn"
       aria-label={isLight ? 'Cambiar a modo nocturno' : 'Cambiar a modo día'}
       title={isLight ? 'Cambiar a modo nocturno' : 'Cambiar a modo día'}
-      onClick={toggleTheme}
+      onClick={() => applyTheme(isLight ? 'dark' : 'light')}
     >
       <span aria-hidden="true">{isLight ? '🌙' : '☀️'}</span>
     </button>

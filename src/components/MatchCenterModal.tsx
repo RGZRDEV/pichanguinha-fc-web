@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useOptionalAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { footballApi, isAbortError } from '../services/api';
 import type {
   Match,
+  MatchBroadcastInfo,
   MatchDetail,
+  MatchHighlights,
   Standing,
   TeamLineup,
   TimelineEvent,
@@ -18,7 +21,7 @@ interface MatchCenterModalProps {
   onClose: () => void;
 }
 
-type CenterTab = 'timeline' | 'stats' | 'lineups' | 'preview';
+type CenterTab = 'timeline' | 'stats' | 'lineups' | 'preview' | 'highlights';
 
 function isUpcoming(status: Match['status']): boolean {
   return status === 'SCHEDULED' || status === 'TIMED';
@@ -69,6 +72,7 @@ function formatResultLetter(res: string): { letter: string; cls: string; label: 
 
 export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCenterModalProps) {
   const auth = useOptionalAuth();
+  const { timeFormat } = usePreferences();
   const [detail, setDetail] = useState<MatchDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -80,11 +84,27 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
   const [reloadNonce, setReloadNonce] = useState(0);
   const [isClosing, setIsClosing] = useState(false);
 
+  // Estado bajo demanda para resúmenes en YouTube (solo FINISHED al abrir pestaña ▶ Resumen)
+  const [highlights, setHighlights] = useState<MatchHighlights | null>(null);
+  const [highlightsLoading, setHighlightsLoading] = useState(false);
+  const [highlightsError, setHighlightsError] = useState<string | null>(null);
+  const [highlightsNonce, setHighlightsNonce] = useState(0);
+  const [embedPlaying, setEmbedPlaying] = useState(false);
+  const [showAdminMediaForm, setShowAdminMediaForm] = useState(false);
+  const [adminMediaUrl, setAdminMediaUrl] = useState('');
+  const [adminMediaTitle, setAdminMediaTitle] = useState('');
+  const [adminMediaBusy, setAdminMediaBusy] = useState(false);
+  const [adminMediaFeedback, setAdminMediaFeedback] = useState<{
+    text: string;
+    isError: boolean;
+  } | null>(null);
+
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const loadedMatchIdRef = useRef<number | null>(null);
+  const loadedHighlightsIdRef = useRef<number | null>(null);
   const missingGoalRetriesRef = useRef<{ key: string; count: number }>({ key: '', count: 0 });
 
   const requestClose = useCallback(() => {
@@ -161,6 +181,80 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
         }
       });
   }, [match.id, match.status]);
+
+  useEffect(() => {
+    loadedHighlightsIdRef.current = null;
+    setHighlights(null);
+    setHighlightsError(null);
+    setEmbedPlaying(false);
+    setShowAdminMediaForm(false);
+    setAdminMediaFeedback(null);
+  }, [match.id]);
+
+  useEffect(() => {
+    if (activeTab !== 'highlights' || match.status !== 'FINISHED') {
+      return;
+    }
+    if (loadedHighlightsIdRef.current === match.id && highlightsNonce === 0) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setHighlightsLoading(true);
+    setHighlightsError(null);
+
+    void footballApi
+      .getMatchMedia(match.id, { signal: controller.signal })
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        loadedHighlightsIdRef.current = match.id;
+        setHighlights(res);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || isAbortError(err)) return;
+        setHighlightsError(
+          err instanceof Error ? err.message : 'No se pudo consultar el resumen en YouTube.'
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setHighlightsLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [activeTab, highlightsNonce, match.id, match.status]);
+
+  const handleSaveAdminMedia = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!adminMediaUrl.trim()) {
+      setAdminMediaFeedback({ text: 'Ingresa una URL o ID de YouTube válido.', isError: true });
+      return;
+    }
+    setAdminMediaBusy(true);
+    setAdminMediaFeedback(null);
+    try {
+      const saved = await footballApi.saveMatchMedia(match.id, {
+        youtubeUrlOrId: adminMediaUrl.trim(),
+        title: adminMediaTitle.trim() || null,
+        embeddable: true,
+      });
+      setHighlights(saved);
+      loadedHighlightsIdRef.current = match.id;
+      setEmbedPlaying(false);
+      setShowAdminMediaForm(false);
+      setAdminMediaUrl('');
+      setAdminMediaTitle('');
+      setAdminMediaFeedback({ text: 'Resumen guardado correctamente.', isError: false });
+    } catch (err) {
+      setAdminMediaFeedback({
+        text: err instanceof Error ? err.message : 'No se pudo guardar el resumen.',
+        isError: true,
+      });
+    } finally {
+      setAdminMediaBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (loadedMatchIdRef.current !== match.id) {
@@ -262,8 +356,9 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
 
   const liveMatch = match;
   const isLive = liveMatch.status === 'IN_PLAY' || liveMatch.status === 'PAUSED';
+  const isFinished = liveMatch.status === 'FINISHED';
   const hasScore = liveMatch.homeScore != null && liveMatch.awayScore != null;
-  const statusBadge = getMatchStatusBadge(liveMatch, nowMs);
+  const statusBadge = getMatchStatusBadge(liveMatch, nowMs, timeFormat);
   const expectedGoals = (liveMatch.homeScore ?? 0) + (liveMatch.awayScore ?? 0);
   const hasMissingGoalEvents =
     detail != null &&
@@ -279,6 +374,7 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
     },
     { key: 'lineups', label: 'Alineaciones' },
     { key: 'preview', label: 'Previa' },
+    ...(isFinished ? [{ key: 'highlights' as const, label: '▶ Resumen' }] : []),
   ];
 
   const homeLineup = detail?.lineups.find((l) => l.side === 'home') ?? null;
@@ -464,7 +560,14 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
               </button>
             </div>
           ) : (
-            <div key={activeTab} className="mc-tab-panel" role="tabpanel">
+            <>
+              {!isFinished &&
+                detail?.broadcast &&
+                (detail.broadcast.channels.length > 0 || detail.broadcast.note) && (
+                  <BroadcastGuideCard broadcast={detail.broadcast} />
+                )}
+
+              <div key={activeTab} className="mc-tab-panel" role="tabpanel">
               {activeTab === 'stats' && (
                 <div className="mc-stats-wrap">
                   {detail && detail.statCategories.length > 0 ? (
@@ -690,7 +793,143 @@ export function MatchCenterModal({ match, standings, nowMs, onClose }: MatchCent
                   )}
                 </div>
               )}
-            </div>
+
+              {activeTab === 'highlights' && isFinished && (
+                <div className="mc-highlights-wrap">
+                  {highlightsLoading ? (
+                    <div className="mc-skeleton" role="status" aria-label="Buscando resumen en YouTube">
+                      <div className="mc-skeleton-row">
+                        <span className="sk-bar sk-w-35 skeleton-shimmer" />
+                        <span className="sk-bar sk-w-25 skeleton-shimmer" />
+                      </div>
+                    </div>
+                  ) : highlightsError ? (
+                    <div className="error-banner" role="alert">
+                      <span className="error-banner-text">{highlightsError}</span>
+                      <button
+                        type="button"
+                        className="retry-btn"
+                        onClick={() => setHighlightsNonce((n) => n + 1)}
+                      >
+                        Reintentar
+                      </button>
+                    </div>
+                  ) : highlights ? (
+                    <div className="mc-highlights-card">
+                      {highlights.youtubeVideoId && highlights.embedUrl ? (
+                        <>
+                          {embedPlaying && highlights.embeddable ? (
+                            <div className="mc-yt-player-wrap">
+                              <iframe
+                                src={highlights.embedUrl}
+                                title={highlights.title ?? 'Resumen del partido en YouTube'}
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                referrerPolicy="strict-origin-when-cross-origin"
+                                allowFullScreen
+                              />
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="mc-yt-poster-btn"
+                              onClick={() => setEmbedPlaying(true)}
+                            >
+                              {highlights.thumbnailUrl && (
+                                <img
+                                  src={highlights.thumbnailUrl}
+                                  alt={highlights.title ?? 'Miniatura del resumen'}
+                                  className="mc-yt-poster-img"
+                                  loading="lazy"
+                                />
+                              )}
+                              <span className="mc-yt-play-badge" aria-hidden="true">
+                                ▶ Reproducir resumen
+                              </span>
+                            </button>
+                          )}
+
+                          <div className="mc-yt-meta">
+                            <div>
+                              <strong>{highlights.title ?? 'Resumen oficial del partido'}</strong>
+                              {highlights.channelName && <small>{highlights.channelName}</small>}
+                            </div>
+                            <a
+                              href={highlights.watchUrl ?? highlights.searchFallbackUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="account-btn subtle"
+                            >
+                              Abrir en YouTube ↗
+                            </a>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="mc-yt-fallback">
+                          <div>
+                            <h4>Resumen del partido en YouTube</h4>
+                            <p>
+                              Encuentra los goles y mejores jugadas en los canales oficiales de YouTube.
+                            </p>
+                          </div>
+                          <a
+                            href={highlights.searchFallbackUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="account-btn primary"
+                          >
+                            Ver resumen en YouTube ↗
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+
+                  {auth?.isAdmin && (
+                    <div className="mc-admin-media-box">
+                      <button
+                        type="button"
+                        className="account-btn subtle"
+                        onClick={() => setShowAdminMediaForm((v) => !v)}
+                      >
+                        {showAdminMediaForm
+                          ? 'Ocultar edición admin'
+                          : 'Admin: fijar enlace de YouTube'}
+                      </button>
+
+                      {showAdminMediaForm && (
+                        <form className="mc-admin-media-form" onSubmit={(e) => void handleSaveAdminMedia(e)}>
+                          <input
+                            type="text"
+                            placeholder="https://www.youtube.com/watch?v=... o ID de 11 caracteres"
+                            value={adminMediaUrl}
+                            onChange={(e) => setAdminMediaUrl(e.target.value)}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Título opcional (ej. Colo-Colo 2-1 U. de Chile | Resumen)"
+                            value={adminMediaTitle}
+                            onChange={(e) => setAdminMediaTitle(e.target.value)}
+                          />
+                          <button type="submit" className="account-btn primary" disabled={adminMediaBusy}>
+                            {adminMediaBusy ? 'Guardando...' : 'Guardar video'}
+                          </button>
+                        </form>
+                      )}
+
+                      {adminMediaFeedback && (
+                        <div
+                          className={adminMediaFeedback.isError ? 'auth-error' : 'auth-success'}
+                          role={adminMediaFeedback.isError ? 'alert' : 'status'}
+                        >
+                          {adminMediaFeedback.text}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              </div>
+            </>
           )}
         </div>
       </div>
@@ -747,6 +986,48 @@ function LineupColumn({
           </ul>
         </>
       )}
+    </section>
+  );
+}
+
+function BroadcastGuideCard({ broadcast }: { broadcast: MatchBroadcastInfo }) {
+  const flag = broadcast.region === 'CL' ? '🇨🇱' : '🌎';
+  const typeLabel = (type: string) => {
+    if (type === 'STREAMING') return 'Streaming';
+    if (type === 'FREE_TV') return 'TV Abierta';
+    return 'TV';
+  };
+  const typeClass = (type: string) => {
+    if (type === 'STREAMING') return 'is-streaming';
+    if (type === 'FREE_TV') return 'is-free';
+    return 'is-tv';
+  };
+
+  return (
+    <section className="mc-broadcast-card" aria-label={`Dónde ver en ${broadcast.regionLabel}`}>
+      <div className="mc-broadcast-head">
+        <strong>
+          {flag} Dónde ver en {broadcast.regionLabel}
+        </strong>
+        {broadcast.isOverride && <span className="mc-broadcast-override">Señal confirmada</span>}
+      </div>
+
+      {broadcast.channels.length > 0 && (
+        <div className="mc-broadcast-channels">
+          {broadcast.channels.map((ch, idx) => (
+            <span
+              key={`${ch.name}-${idx}`}
+              className={`mc-channel-chip ${typeClass(ch.type)}`}
+              title={ch.detail ?? undefined}
+            >
+              <span className="mc-channel-type">{typeLabel(ch.type)}</span>
+              <span>{ch.name}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {broadcast.note && <p className="mc-broadcast-note">{broadcast.note}</p>}
     </section>
   );
 }

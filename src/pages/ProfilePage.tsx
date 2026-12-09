@@ -2,11 +2,14 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppPageLayout } from '../components/layout/AppPageLayout';
+import { ThemeToggle } from '../components/layout/ThemeToggle';
+import { TimeFormatToggle } from '../components/layout/TimeFormatToggle';
 import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { useToast } from '../context/ToastContext';
 import { ROUTES } from '../routes/paths';
 import { authApi } from '../services/authApi';
-import type { SessionInfo, TwoFactorSetupResponse } from '../types/auth';
+import type { SessionInfo, TimeFormat, TwoFactorSetupResponse } from '../types/auth';
 
 const COMPETITION_OPTIONS = [
   { code: '', label: 'Sin preferencia' },
@@ -46,13 +49,14 @@ function summarizeUserAgent(ua: string | null): string {
   return os ? `${browser} en ${os}` : browser;
 }
 
-function formatDateTime(iso: string): string {
+function formatDateTime(iso: string, timeFormat: TimeFormat = '24h'): string {
   try {
     return new Intl.DateTimeFormat('es-CL', {
       day: '2-digit',
       month: 'short',
       hour: '2-digit',
       minute: '2-digit',
+      hour12: timeFormat === '12h',
     }).format(new Date(iso));
   } catch {
     return iso;
@@ -61,6 +65,7 @@ function formatDateTime(iso: string): string {
 
 export function ProfilePage() {
   const { user, isAdmin, authConfigured, updateUserProfile, logoutAll } = useAuth();
+  const { timeFormat } = usePreferences();
   const { pushToast } = useToast();
   const navigate = useNavigate();
 
@@ -456,6 +461,23 @@ export function ProfilePage() {
               />
             </div>
 
+            <div className="profile-prefs-box" aria-label="Preferencias de visualización">
+              <div className="profile-pref-row">
+                <div>
+                  <strong>Formato horario</strong>
+                  <small>Aplicado a partidos, eventos y sesiones</small>
+                </div>
+                <TimeFormatToggle compact />
+              </div>
+              <div className="profile-pref-row">
+                <div>
+                  <strong>Tema visual</strong>
+                  <small>Sincronizado con tu cuenta</small>
+                </div>
+                <ThemeToggle variant="segmented" />
+              </div>
+            </div>
+
             {profileMessage && (
               <div
                 className={profileMessage.isError ? 'auth-error' : 'auth-success'}
@@ -774,11 +796,11 @@ export function ProfilePage() {
                     </div>
                     <div>
                       <dt>Iniciada</dt>
-                      <dd>{formatDateTime(session.createdAt)}</dd>
+                      <dd>{formatDateTime(session.createdAt, timeFormat)}</dd>
                     </div>
                     <div>
                       <dt>Expira</dt>
-                      <dd>{formatDateTime(session.expiresAt)}</dd>
+                      <dd>{formatDateTime(session.expiresAt, timeFormat)}</dd>
                     </div>
                   </dl>
                 </div>
