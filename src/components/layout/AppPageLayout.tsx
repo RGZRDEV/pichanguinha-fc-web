@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { ROUTES } from '../../routes/paths';
 import { AccountNav } from './AccountNav';
 
@@ -31,6 +31,13 @@ export function AppPageLayout({
           <Link to={ROUTES.HOME} className="back-dashboard-link">
             ← Marcadores en vivo
           </Link>
+
+          <NavLink
+            to={ROUTES.CHANGELOG}
+            className={({ isActive }) => `back-dashboard-link ${isActive ? 'is-active' : ''}`}
+          >
+            Novedades
+          </NavLink>
         </div>
 
         <AccountNav />

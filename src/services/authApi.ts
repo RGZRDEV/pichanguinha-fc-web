@@ -1,5 +1,6 @@
 import type {
   AdminUserRow,
+  AuthHealthStatus,
   AuthTokenResponse,
   ChangePasswordPayload,
   LoginPayload,
@@ -341,3 +342,30 @@ export const authApi = {
       attachBearer: true,
     }),
 };
+
+/** Consulta no intrusiva del endpoint /v1/health de pichanguinha-auth. */
+export async function getAuthHealth(signal?: AbortSignal): Promise<AuthHealthStatus | null> {
+  if (!isAuthServiceConfigured()) {
+    return null;
+  }
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 5_000);
+  const onAbort = () => controller.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
+
+  try {
+    const res = await fetch(`${getAuthApiBaseUrl()}/v1/health`, {
+      method: 'GET',
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      return null;
+    }
+    return (await res.json()) as AuthHealthStatus;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
+  }
+}

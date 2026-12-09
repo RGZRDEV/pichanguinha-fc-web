@@ -116,4 +116,22 @@ describe('AppRoutes and RouteGuards', () => {
       '/'
     );
   });
+
+  it('renders public ChangelogPage on /novedades for anonymous and authenticated users', async () => {
+    const { unmount } = renderRoutes('/novedades', { status: 'anonymous', user: null });
+
+    expect(
+      await screen.findByRole('heading', { name: 'Historial de versiones y novedades' })
+    ).toBeInTheDocument();
+    unmount();
+
+    renderRoutes('/novedades', {
+      status: 'authenticated',
+      user: makeUser('USER'),
+      accessToken: 'jwt',
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Historial de versiones y novedades' })
+    ).toBeInTheDocument();
+  });
 });

@@ -10,6 +10,7 @@ export const ROUTES = {
   FAVORITES: '/favoritos',
   PROFILE: '/perfil',
   ADMIN_USERS: '/admin/usuarios',
+  CHANGELOG: '/novedades',
 } as const;
 
 export function resolveReturnPath(state: unknown): string {
