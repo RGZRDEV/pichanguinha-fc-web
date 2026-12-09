@@ -6207,3 +6207,417 @@ a:focus-visible {
   }
 }
 
+
+/* === SVG Iconography & Inline Helpers === */
+.ui-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ui-inline-star {
+  display: inline-block;
+  vertical-align: -2px;
+  color: #f59e0b;
+}
+
+@keyframes uiSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ui-spin {
+  animation: uiSpin 0.9s linear infinite;
+}
+
+.mc-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mc-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.mc-meta-pill,
+.mc-broadcast-head strong,
+.mc-yt-play-badge,
+.mc-fav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Crisp football disciplinary card icons */
+.mc-card-badge {
+  display: inline-flex;
+  width: 11px;
+  height: 15px;
+  border-radius: 2.5px;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.mc-card-badge.is-yellow {
+  background: #facc15;
+  border: 1px solid #eab308;
+}
+
+.mc-card-badge.is-red {
+  background: #ef4444;
+  border: 1px solid #dc2626;
+}
+
+.mc-card-badge.is-double-yellow {
+  width: 15px;
+  background: transparent;
+  box-shadow: none;
+  position: relative;
+}
+
+.mc-card-badge.is-double-yellow .mc-card-half {
+  width: 9px;
+  height: 13px;
+  border-radius: 2px;
+  position: absolute;
+  top: 1px;
+}
+
+.mc-card-badge.is-double-yellow .mc-card-half.is-yellow {
+  left: 0;
+  background: #facc15;
+  border: 1px solid #ca8a04;
+  z-index: 1;
+}
+
+.mc-card-badge.is-double-yellow .mc-card-half.is-red {
+  right: 0;
+  background: #ef4444;
+  border: 1px solid #dc2626;
+  z-index: 2;
+}
+
+.mc-dot-fallback {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+/* === Share Button & Dedicated Shareable Match Page (/partido/:id/:slug) === */
+.mc-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.mc-share-btn:hover {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(16, 185, 129, 0.72);
+}
+
+.mc-share-btn:active {
+  transform: scale(0.97);
+}
+
+.match-mobile-share-btn {
+  display: none;
+}
+
+.match-detail-shell {
+  min-height: 100vh;
+}
+
+.match-page-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+}
+
+.match-detail-main {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+}
+
+.match-page-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.match-page-hero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+}
+
+.mc-header.is-page-hero {
+  padding: 18px 24px 20px;
+  border-bottom: none;
+  gap: 14px;
+}
+
+.mc-header.is-page-hero.goal-flash {
+  box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.65);
+}
+
+.mc-page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.mc-page-grid.has-side {
+  grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr);
+}
+
+.mc-page-main-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.mc-tabs.is-page-tabs {
+  padding: 12px 18px 0;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.mc-body.is-page-body {
+  padding: 18px 20px 22px;
+  overflow-y: visible;
+  max-height: none;
+}
+
+.mc-page-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.mc-mini-standings {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mc-mini-standings-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mc-mini-standings-head h4 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.mc-mini-standings-head span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-mini-standings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mc-mini-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  background: rgba(15, 23, 42, 0.4);
+  border: 1px solid transparent;
+}
+
+.mc-mini-row.is-participant {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.mc-mini-pos {
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.mc-mini-row.is-participant .mc-mini-pos {
+  color: var(--accent);
+}
+
+.mc-mini-team {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-mini-pj,
+.mc-mini-dg {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-mini-pts {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-page-skeleton,
+.match-not-found-card {
+  max-width: 720px;
+  margin: 24px auto;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.match-not-found-card {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.match-not-found-actions {
+  margin-top: 6px;
+}
+
+/* Light theme overrides for Match Page, Share button & Mini Standings */
+:root[data-theme="light"] .mc-share-btn {
+  background: #ecfdf5;
+  border-color: rgba(5, 150, 105, 0.45);
+  color: #047857;
+}
+
+:root[data-theme="light"] .mc-share-btn:hover {
+  background: #d1fae5;
+  border-color: rgba(5, 150, 105, 0.7);
+}
+
+:root[data-theme="light"] .match-page-hero-card,
+:root[data-theme="light"] .mc-page-main-card,
+:root[data-theme="light"] .mc-mini-standings,
+:root[data-theme="light"] .match-page-skeleton,
+:root[data-theme="light"] .match-not-found-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="light"] .mc-header.is-page-hero {
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+}
+
+:root[data-theme="light"] .mc-tabs.is-page-tabs {
+  background: #f8fafc;
+  border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="light"] .mc-mini-row {
+  background: #f8fafc;
+}
+
+:root[data-theme="light"] .mc-mini-row.is-participant {
+  background: #ecfdf5;
+  border-color: rgba(5, 150, 105, 0.35);
+}
+
+@media (max-width: 1023px) {
+  .mc-page-grid.has-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .match-brand-desktop {
+    display: none;
+  }
+
+  .match-mobile-share-btn {
+    display: inline-flex;
+    height: 36px;
+    padding: 0 11px;
+    font-size: 0.76rem;
+  }
+
+  .match-page-hero-card .mc-share-btn {
+    display: none;
+  }
+
+  .match-detail-main {
+    padding: 12px 12px 32px;
+  }
+
+  .mc-header.is-page-hero {
+    padding: 14px 14px 16px;
+  }
+
+  .mc-tabs.is-page-tabs {
+    padding: 8px 8px 0;
+    margin: 0;
+  }
+
+  .mc-tabs.is-page-tabs .mc-tab-btn {
+    padding: 8px 9px;
+    font-size: 0.76rem;
+    gap: 4px;
+  }
+
+  .mc-body.is-page-body {
+    padding: 14px;
+  }
+
+  .match-back-pill {
+    max-width: 175px;
+    overflow: hidden;
+  }
+
+  .match-back-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

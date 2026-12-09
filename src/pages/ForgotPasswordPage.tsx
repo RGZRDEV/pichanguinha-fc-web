@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppPageLayout } from '../components/layout/AppPageLayout';
@@ -58,7 +59,10 @@ export function ForgotPasswordPage() {
           <div className="auth-success" role="status">
             <p>{submittedMessage}</p>
             <div className="auth-links-row">
-              <Link to={ROUTES.LOGIN}>← Volver a iniciar sesión</Link>
+              <Link to={ROUTES.LOGIN} className="ui-inline-btn">
+                <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
+                <span>Volver a iniciar sesión</span>
+              </Link>
             </div>
           </div>
         ) : (
@@ -81,7 +85,10 @@ export function ForgotPasswordPage() {
             </button>
 
             <div className="auth-links-row">
-              <Link to={ROUTES.LOGIN}>← Volver a iniciar sesión</Link>
+              <Link to={ROUTES.LOGIN} className="ui-inline-btn">
+                <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
+                <span>Volver a iniciar sesión</span>
+              </Link>
             </div>
           </form>
         )}

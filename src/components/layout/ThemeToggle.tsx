@@ -1,3 +1,4 @@
+import { Moon, Sun } from 'lucide-react';
 import { useOptionalPreferences } from '../../context/PreferencesContext';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -26,7 +27,7 @@ export function ThemeToggle({ variant = 'icon' }: ThemeToggleProps) {
           aria-pressed={theme === 'dark'}
           onClick={() => applyTheme('dark')}
         >
-          <span aria-hidden="true">🌙</span>
+          <Moon size={14} strokeWidth={2.1} aria-hidden="true" />
           <span>Nocturno</span>
         </button>
         <button
@@ -35,7 +36,7 @@ export function ThemeToggle({ variant = 'icon' }: ThemeToggleProps) {
           aria-pressed={theme === 'light'}
           onClick={() => applyTheme('light')}
         >
-          <span aria-hidden="true">☀️</span>
+          <Sun size={14} strokeWidth={2.1} aria-hidden="true" />
           <span>Día</span>
         </button>
       </div>
@@ -50,7 +51,11 @@ export function ThemeToggle({ variant = 'icon' }: ThemeToggleProps) {
       title={isLight ? 'Cambiar a modo nocturno' : 'Cambiar a modo día'}
       onClick={() => applyTheme(isLight ? 'dark' : 'light')}
     >
-      <span aria-hidden="true">{isLight ? '🌙' : '☀️'}</span>
+      {isLight ? (
+        <Moon size={16} strokeWidth={2.1} aria-hidden="true" />
+      ) : (
+        <Sun size={16} strokeWidth={2.1} aria-hidden="true" />
+      )}
     </button>
   );
 }

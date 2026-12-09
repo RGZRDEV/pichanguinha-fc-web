@@ -242,6 +242,8 @@ export const footballApi = {
     fetchJson<Match[]>(`/competitions/${encodeURIComponent(code)}/matches`, options),
   getLiveMatches: (options?: ApiRequestOptions) =>
     fetchJson<Match[]>('/matches/live', options),
+  getMatchById: (matchId: number, options?: ApiRequestOptions) =>
+    fetchJson<Match>(`/matches/${matchId}`, options),
   getMatchDetails: (matchId: number, options?: ApiRequestOptions) =>
     fetchJson<MatchDetail>(`/matches/${matchId}/details`, options),
   getMatchMedia: (matchId: number, options?: ApiRequestOptions) =>

@@ -212,6 +212,7 @@ export interface MatchDetail {
   recentForm: TeamRecentForm[];
   fetchedAt: string;
   broadcast?: MatchBroadcastInfo | null;
+  highlights?: MatchHighlights | null;
 }
 
 export interface PlayerLeader {

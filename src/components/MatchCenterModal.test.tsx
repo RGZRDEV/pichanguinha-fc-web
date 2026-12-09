@@ -258,4 +258,48 @@ describe('MatchCenterModal', () => {
       'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
     );
   });
+
+  it('places Resumen first and opens it automatically when detail.highlights has an active cached YouTube video', async () => {
+    const finishedMatch: Match = {
+      ...sampleMatch,
+      id: 95,
+      status: 'FINISHED',
+      minute: 90,
+      homeScore: 3,
+      awayScore: 1,
+    };
+    const cachedDetail: MatchDetail = {
+      ...sampleDetail,
+      match: finishedMatch,
+      highlights: {
+        matchId: 95,
+        available: true,
+        status: 'RESOLVED',
+        youtubeVideoId: 'abc987XYZ11',
+        embedUrl: 'https://www.youtube-nocookie.com/embed/abc987XYZ11?rel=0',
+        watchUrl: 'https://www.youtube.com/watch?v=abc987XYZ11',
+        title: 'Arsenal 3-1 Liverpool | Resumen Extendido',
+        channelName: 'ESPN Fans',
+        thumbnailUrl: 'https://i.ytimg.com/vi/abc987XYZ11/hqdefault.jpg',
+        embeddable: true,
+        source: 'YOUTUBE_API',
+        searchFallbackUrl: 'https://www.youtube.com/results?search_query=Arsenal',
+        resolvedAt: '2026-12-09T11:00:00Z',
+      },
+    };
+
+    vi.spyOn(footballApi, 'getMatchDetails').mockResolvedValueOnce(cachedDetail);
+    const mediaSpy = vi.spyOn(footballApi, 'getMatchMedia');
+
+    render(<MatchCenterModal match={finishedMatch} standings={[]} onClose={vi.fn()} />);
+
+    expect(
+      await screen.findByText('Arsenal 3-1 Liverpool | Resumen Extendido')
+    ).toBeInTheDocument();
+    expect(mediaSpy).not.toHaveBeenCalled();
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs[0]).toHaveTextContent('Resumen');
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+  });
 });

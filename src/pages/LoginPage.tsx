@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AppPageLayout } from '../components/layout/AppPageLayout';
@@ -112,14 +113,15 @@ export function LoginPage() {
             <div className="auth-links-row">
               <button
                 type="button"
-                className="text-link-btn"
+                className="text-link-btn ui-inline-btn"
                 onClick={() => {
                   setChallengeToken(null);
                   setTwoFactorCode('');
                   setError(null);
                 }}
               >
-                ← Volver a correo y contraseña
+                <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
+                <span>Volver a correo y contraseña</span>
               </button>
             </div>
           </form>

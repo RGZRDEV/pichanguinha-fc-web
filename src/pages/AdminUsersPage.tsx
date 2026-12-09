@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppPageLayout } from '../components/layout/AppPageLayout';
@@ -237,11 +238,12 @@ export function AdminUsersPage() {
             <div className="pagination-bar">
               <button
                 type="button"
-                className="account-btn subtle"
+                className="account-btn subtle ui-inline-btn"
                 disabled={loading || page <= 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
               >
-                ← Anterior
+                <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
+                <span>Anterior</span>
               </button>
               <span className="pagination-meta">
                 Página {data.page + 1} de {Math.max(1, data.totalPages)} · {data.totalItems}{' '}
@@ -249,11 +251,12 @@ export function AdminUsersPage() {
               </span>
               <button
                 type="button"
-                className="account-btn subtle"
+                className="account-btn subtle ui-inline-btn"
                 disabled={loading || page + 1 >= data.totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Siguiente →
+                <span>Siguiente</span>
+                <ArrowRight size={13} strokeWidth={2.2} aria-hidden="true" />
               </button>
             </div>
           </>

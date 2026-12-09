@@ -1,3 +1,4 @@
+import { CircleDot, Target } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { CompetitionLeaders, PlayerLeader, Standing } from '../types/football';
 import { OptimizedImage } from './OptimizedImage';
@@ -126,19 +127,21 @@ export function LeagueStatsPanel({
           type="button"
           role="tab"
           aria-selected={tab === 'scorers'}
-          className={`group-tab-btn ${tab === 'scorers' ? 'active' : ''}`}
+          className={`group-tab-btn ui-inline-btn ${tab === 'scorers' ? 'active' : ''}`}
           onClick={() => setTab('scorers')}
         >
-          ⚽ Goleadores
+          <CircleDot size={14} strokeWidth={2.2} aria-hidden="true" />
+          <span>Goleadores</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'assists'}
-          className={`group-tab-btn ${tab === 'assists' ? 'active' : ''}`}
+          className={`group-tab-btn ui-inline-btn ${tab === 'assists' ? 'active' : ''}`}
           onClick={() => setTab('assists')}
         >
-          🎯 Asistidores
+          <Target size={14} strokeWidth={2.2} aria-hidden="true" />
+          <span>Asistidores</span>
         </button>
       </div>
 

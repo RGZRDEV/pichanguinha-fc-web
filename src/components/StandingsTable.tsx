@@ -1,3 +1,4 @@
+import { ArrowRight, ChevronDown, ChevronUp, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useOptionalAuth } from '../context/AuthContext';
 import type { Match, Standing, StandingZone, Team } from '../types/football';
@@ -277,7 +278,11 @@ export function StandingsTable({
                           title="Últimos 5 partidos en orden cronológico: el más reciente está a la derecha"
                         >
                           <span className="form-col-header">
-                            Racha <span className="form-dir-hint">→ últ.</span>
+                            Racha{' '}
+                            <span className="form-dir-hint ui-inline-btn">
+                              <ArrowRight size={10} strokeWidth={2.4} aria-hidden="true" />
+                              <span>últ.</span>
+                            </span>
                           </span>
                         </th>
                       )}
@@ -326,9 +331,17 @@ export function StandingsTable({
                                         } en vivo (oficial #${row.officialPosition})`
                                   }
                                 >
-                                  {row.positionDelta > 0
-                                    ? `▲${row.positionDelta}`
-                                    : `▼${Math.abs(row.positionDelta)}`}
+                                  {row.positionDelta > 0 ? (
+                                    <>
+                                      <ChevronUp size={11} strokeWidth={2.5} aria-hidden="true" />
+                                      <span>{row.positionDelta}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <ChevronDown size={11} strokeWidth={2.5} aria-hidden="true" />
+                                      <span>{Math.abs(row.positionDelta)}</span>
+                                    </>
+                                  )}
                                 </span>
                               )}
                             </div>
@@ -367,7 +380,16 @@ export function StandingsTable({
                                         void auth.toggleFavoriteTeam(row.team).catch(() => {});
                                       }}
                                     >
-                                      {auth.favoriteTeamIds.has(row.team.id) ? '★' : '☆'}
+                                      <Star
+                                        size={13}
+                                        strokeWidth={2.2}
+                                        fill={
+                                          auth.favoriteTeamIds.has(row.team.id)
+                                            ? 'currentColor'
+                                            : 'none'
+                                        }
+                                        aria-hidden="true"
+                                      />
                                     </button>
                                   )}
                                 </span>

@@ -114,7 +114,7 @@ describe('FavoritesPage', () => {
       expect(searchSpy).toHaveBeenCalledWith('Colo', 24, expect.any(Object));
     });
 
-    const followButton = await screen.findByRole('button', { name: '☆ Seguir' });
+    const followButton = await screen.findByRole('button', { name: 'Seguir' });
     await user.click(followButton);
 
     await waitFor(() => {
