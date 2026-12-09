@@ -1,3 +1,4 @@
+import { Zap } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useOptionalAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
@@ -94,7 +95,14 @@ export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBa
               aria-expanded={devOpen}
               onClick={() => setDevOpen((prev) => !prev)}
             >
-              {devOpen ? 'Cerrar panel sim' : '⚡ Simular Gol Live'}
+              {devOpen ? (
+                'Cerrar panel sim'
+              ) : (
+                <span className="ui-inline-btn">
+                  <Zap size={13} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Simular Gol Live</span>
+                </span>
+              )}
             </button>
 
             {devOpen && (

@@ -1,3 +1,4 @@
+import { RefreshCw, Star } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Link, useNavigate } from 'react-router-dom';
@@ -551,8 +552,9 @@ export function ProfilePage() {
           </form>
 
           <div className="info-panel-actions">
-            <Link to={ROUTES.FAVORITES} className="account-btn subtle">
-              ★ Ver mis favoritos
+            <Link to={ROUTES.FAVORITES} className="account-btn subtle ui-inline-btn">
+              <Star size={14} strokeWidth={2.2} aria-hidden="true" />
+              <span>Ver mis favoritos</span>
             </Link>
             {isAdmin && (
               <Link to={ROUTES.ADMIN_USERS} className="account-btn primary">
@@ -745,11 +747,17 @@ export function ProfilePage() {
             <div className="info-panel-actions">
               <button
                 type="button"
-                className="account-btn subtle"
+                className="account-btn subtle ui-inline-btn"
                 disabled={loadingSessions}
                 onClick={() => void loadSessions()}
               >
-                {loadingSessions ? 'Actualizando...' : '↻ Actualizar'}
+                <RefreshCw
+                  size={13}
+                  strokeWidth={2.2}
+                  className={loadingSessions ? 'ui-spin' : undefined}
+                  aria-hidden="true"
+                />
+                <span>{loadingSessions ? 'Actualizando...' : 'Actualizar'}</span>
               </button>
               <button
                 type="button"

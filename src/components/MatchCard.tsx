@@ -1,3 +1,4 @@
+import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import { usePreferences } from '../context/PreferencesContext';
 import type { Match, Team } from '../types/football';
@@ -125,20 +126,26 @@ export function MatchCard({
             {hasStats && (
               <button
                 type="button"
-                className="stats-toggle"
+                className="stats-toggle ui-inline-btn"
                 aria-expanded={showStats}
                 onClick={() => setShowStats((prev) => !prev)}
               >
-                {showStats ? 'Ocultar resumen ▲' : 'Resumen rápido ▼'}
+                <span>{showStats ? 'Ocultar resumen' : 'Resumen rápido'}</span>
+                {showStats ? (
+                  <ChevronUp size={13} strokeWidth={2.2} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={13} strokeWidth={2.2} aria-hidden="true" />
+                )}
               </button>
             )}
             {onOpenDetail && (
               <button
                 type="button"
-                className="match-center-btn"
+                className="match-center-btn ui-inline-btn"
                 onClick={() => onOpenDetail(match)}
               >
-                {hasStats ? 'Centro del partido →' : 'Previa y detalle →'}
+                <span>{hasStats ? 'Centro del partido' : 'Previa y detalle'}</span>
+                <ArrowRight size={13} strokeWidth={2.2} aria-hidden="true" />
               </button>
             )}
           </div>

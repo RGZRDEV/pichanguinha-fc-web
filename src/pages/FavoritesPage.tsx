@@ -1,14 +1,15 @@
+import { Star, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AppPageLayout } from '../components/layout/AppPageLayout';
 import { MatchCard } from '../components/MatchCard';
-import { MatchCenterModal } from '../components/MatchCenterModal';
 import { OptimizedImage } from '../components/OptimizedImage';
 import { useAuth } from '../context/AuthContext';
 import { useNowTick } from '../hooks/useNowTick';
 import { ROUTES } from '../routes/paths';
 import { footballApi, isAbortError } from '../services/api';
 import type { Match, Team } from '../types/football';
+import { buildMatchPath } from '../utils/matchShare';
 
 function matchSortPriority(match: Match): number {
   if (match.status === 'IN_PLAY' || match.status === 'PAUSED') return 0;
@@ -36,7 +37,7 @@ export function FavoritesPage() {
 
   const [pendingTeamId, setPendingTeamId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [selectedMatchId, setSelectedMatchId] = useState<number | null>(null);
+  const navigate = useNavigate();
 
   const hasUpcomingMatches = useMemo(
     () => favoriteMatches.some((m) => m.status === 'SCHEDULED' || m.status === 'TIMED'),
@@ -124,11 +125,6 @@ export function FavoritesPage() {
     });
   }, [favoriteMatches]);
 
-  const selectedMatch = useMemo(
-    () => sortedMatches.find((m) => m.id === selectedMatchId) ?? null,
-    [selectedMatchId, sortedMatches]
-  );
-
   async function handleToggleTeam(team: Team) {
     setActionError(null);
     setPendingTeamId(team.id);
@@ -163,8 +159,9 @@ export function FavoritesPage() {
             <p className="info-panel-copy">Cargando tus clubes favoritos...</p>
           ) : favoriteTeams.length === 0 ? (
             <p className="info-panel-copy">
-              Aún no sigues ningún club. Busca un equipo abajo o toca la estrella <strong>★</strong>{' '}
-              junto a cualquier club en la tabla de posiciones o en el Centro del Partido.
+              Aún no sigues ningún club. Busca un equipo abajo o toca la estrella{' '}
+              <Star size={13} strokeWidth={2.2} fill="currentColor" className="ui-inline-star" aria-hidden="true" />{' '}
+              junto a cualquier club en la tabla de posiciones o en la ficha del partido.
             </p>
           ) : (
             <div className="favorites-chips">
@@ -186,7 +183,7 @@ export function FavoritesPage() {
                     disabled={pendingTeamId === team.id}
                     onClick={() => void handleToggleTeam(team)}
                   >
-                    ✕
+                    <X size={13} strokeWidth={2.2} aria-hidden="true" />
                   </button>
                 </div>
               ))}
@@ -241,12 +238,18 @@ export function FavoritesPage() {
                     </div>
                     <button
                       type="button"
-                      className={`fav-toggle-pill ${isFavorite ? 'is-active' : ''}`}
+                      className={`fav-toggle-pill ui-inline-btn ${isFavorite ? 'is-active' : ''}`}
                       aria-pressed={isFavorite}
                       disabled={isBusy}
                       onClick={() => void handleToggleTeam(team)}
                     >
-                      {isFavorite ? '★ Siguiendo' : '☆ Seguir'}
+                      <Star
+                        size={13}
+                        strokeWidth={2.2}
+                        fill={isFavorite ? 'currentColor' : 'none'}
+                        aria-hidden="true"
+                      />
+                      <span>{isFavorite ? 'Siguiendo' : 'Seguir'}</span>
                     </button>
                   </div>
                 );
@@ -277,7 +280,11 @@ export function FavoritesPage() {
                     match={match}
                     nowMs={nowMs}
                     isFlashing={false}
-                    onOpenDetail={(m) => setSelectedMatchId(m.id)}
+                    onOpenDetail={(m) =>
+                      navigate(buildMatchPath(m), {
+                        state: { match: m, returnTo: ROUTES.FAVORITES },
+                      })
+                    }
                   />
                 ))}
               </div>
@@ -285,15 +292,6 @@ export function FavoritesPage() {
           </section>
         )}
       </div>
-
-      {selectedMatch && (
-        <MatchCenterModal
-          match={selectedMatch}
-          standings={[]}
-          nowMs={nowMs}
-          onClose={() => setSelectedMatchId(null)}
-        />
-      )}
     </AppPageLayout>
   );
 }

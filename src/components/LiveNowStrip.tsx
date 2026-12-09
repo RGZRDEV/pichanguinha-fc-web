@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import type { Match } from '../types/football';
 
 interface LiveNowStripProps {
@@ -20,8 +21,9 @@ export function LiveNowStrip({
           <span className="pulse-dot" />
           En vivo ahora ({liveMatches.length})
         </span>
-        <button type="button" className="live-strip-all-btn" onClick={onViewAllLive}>
-          Ver todos →
+        <button type="button" className="live-strip-all-btn ui-inline-btn" onClick={onViewAllLive}>
+          <span>Ver todos</span>
+          <ArrowRight size={13} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </div>
 

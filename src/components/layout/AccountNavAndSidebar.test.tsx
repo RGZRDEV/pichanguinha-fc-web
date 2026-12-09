@@ -54,7 +54,7 @@ describe('AccountNav mobile drawer and collapsible LeagueSidebar', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Menú de cuenta y opciones' });
     expect(dialog).toBeInTheDocument();
-    expect(screen.getByText('★ Mis Favoritos')).toBeInTheDocument();
+    expect(screen.getByText('Mis Favoritos')).toBeInTheDocument();
     expect(screen.getByText('Mi Perfil y Seguridad')).toBeInTheDocument();
     expect(screen.getByText('Panel de Administración')).toBeInTheDocument();
     expect(screen.getByText('Novedades y versiones')).toBeInTheDocument();

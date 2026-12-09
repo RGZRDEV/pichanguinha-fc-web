@@ -316,6 +316,33 @@ async function run() {
       await maybeShot(page, '03-desktop-light-favorites.png');
     }
 
+    // Navigate from dashboard to the first match's shareable URL & audit desktop MatchDetailPage
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.match-center-btn', { timeout: 10000 });
+    await page.locator('.match-center-btn').first().click();
+    await page.waitForURL((u) => /\/partido\/\d+/.test(u.pathname), { timeout: 10000 });
+    await page.waitForSelector('.match-page-hero-card', { timeout: 10000 });
+    await page
+      .waitForSelector('.mc-stats-wrap, .mc-timeline, .mc-lineups, .mc-preview, .mc-highlights-wrap', {
+        timeout: 10000,
+      })
+      .catch(() => {});
+    await pageWaitSafe(page, 250);
+
+    const desktopMatchUrl = page.url();
+    const matchDesktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    assert(
+      matchDesktopOverflow <= 0,
+      `Desktop MatchDetailPage horizontal overflow: ${matchDesktopOverflow}px`
+    );
+    assert(
+      await page.locator('.match-page-hero-card .mc-share-btn').isVisible(),
+      'Desktop MatchDetailPage hero Share button should be visible'
+    );
+    await maybeShot(page, '07-desktop-match-page.png');
+
     await context.close();
 
     // 2. Mobile Audit (390x844)
@@ -423,6 +450,70 @@ async function run() {
     assert((await mobile24hBtn.getAttribute('aria-pressed')) === 'true', 'Mobile 24h toggle should update aria-pressed');
 
     await maybeShot(mPage, '05-mobile-light-drawer.png');
+
+    // Audit Mobile Dedicated Match Page (/partido/:id/:slug)
+    await mPage.locator('.mobile-drawer-close').click();
+    await pageWaitSafe(mPage, 150);
+    await mPage.goto(desktopMatchUrl, { waitUntil: 'networkidle' });
+    await mPage.waitForSelector('.match-page-hero-card', { timeout: 10000 });
+    await mPage
+      .waitForSelector('.mc-stats-wrap, .mc-timeline, .mc-lineups, .mc-preview, .mc-highlights-wrap', {
+        timeout: 10000,
+      })
+      .catch(() => {});
+    await pageWaitSafe(mPage, 250);
+
+    const matchMobileOverflow = await mPage.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    assert(
+      matchMobileOverflow <= 0,
+      `Mobile MatchDetailPage horizontal overflow: ${matchMobileOverflow}px`
+    );
+    assert(
+      (await mPage.locator('.match-page-topbar .mc-share-btn').count()) === 0,
+      'Mobile MatchDetailPage topbar must not contain Share button'
+    );
+    assert(
+      await mPage.locator('.match-page-hero-card .mc-share-btn').isVisible(),
+      'Mobile MatchDetailPage Share button must be visible inside match hero card'
+    );
+
+    const matchFormContrast = await mPage.evaluate(() => {
+      const checkEl = (src) => {
+        const parseColor = (str) => {
+          const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+          return m ? { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] !== undefined ? Number(m[4]) : 1 } : null;
+        };
+        const lum = ({ r, g, b }) => {
+          const c = (x) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+          return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
+        };
+        let cur = src;
+        let bg = { r: 255, g: 255, b: 255, a: 1 };
+        while (cur && cur !== document.documentElement) {
+          const p = parseColor(getComputedStyle(cur).backgroundColor);
+          if (p && p.a > 0.2) { bg = p; break; }
+          cur = cur.parentElement;
+        }
+        const fg = parseColor(getComputedStyle(src).color);
+        const l1 = lum(fg), l2 = lum(bg);
+        return { ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), text: src.textContent?.trim() };
+      };
+      return {
+        haPills: Array.from(document.querySelectorAll('.mc-recent-list .mc-ha-pill')).slice(0, 6).map(checkEl),
+        formPills: Array.from(document.querySelectorAll('.mc-recent-list .form-pill')).slice(0, 6).map(checkEl),
+      };
+    });
+    for (const item of matchFormContrast.haPills) {
+      assert(item.ratio >= 4.5, `Light mode LOC/VIS pill "${item.text}" contrast too low: ${item.ratio.toFixed(2)}`);
+    }
+    for (const item of matchFormContrast.formPills) {
+      assert(item.ratio >= 4.5, `Light mode form pill "${item.text}" contrast too low: ${item.ratio.toFixed(2)}`);
+    }
+
+    await maybeShot(mPage, '08-mobile-match-page-light.png');
+
     await mobileCtx.close();
 
     console.log('[PASS] Real Chrome Desktop & Mobile UI/Layout/Contrast/Persistence audit passed.');

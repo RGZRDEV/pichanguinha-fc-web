@@ -3,6 +3,10 @@ export const ROUTES = {
   LIVE: '/en-vivo',
   LEAGUE_PATTERN: '/liga/:code',
   league: (code: string) => `/liga/${encodeURIComponent(code.toUpperCase())}`,
+  MATCH_PATTERN: '/partido/:id',
+  MATCH_SLUG_PATTERN: '/partido/:id/:slug',
+  match: (id: number | string, slug?: string) =>
+    slug ? `/partido/${id}/${encodeURIComponent(slug)}` : `/partido/${id}`,
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',

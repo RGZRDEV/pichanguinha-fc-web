@@ -32,7 +32,7 @@ export const COMPONENT_META: Record<
     label: 'Core API (Fútbol)',
     shortLabel: 'Core API',
     repoName: 'pichanguinha-fc',
-    fallbackVersion: '0.7.0',
+    fallbackVersion: '0.7.1',
   },
   auth: {
     label: 'Auth API (Seguridad)',
@@ -55,6 +55,50 @@ export const CATEGORY_META: Record<ChangeCategory, { label: string }> = {
  */
 export const RELEASES: ReleaseEntry[] = [
   {
+    id: 'web-0.13.0',
+    component: 'web',
+    version: '0.13.0',
+    date: '2026-12-09',
+    title: 'URL Compartible por Partido, Resumen YouTube Prioritario e Iconografía Lucide',
+    summary:
+      'Cada partido cuenta ahora con su propia página dedicada y compartible (/partido/:id/:slug), priorización automática de resúmenes en YouTube activos y renovación integral de iconos vectoriales.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'added',
+        text: 'Nueva ruta pública y página dedicada por partido (/partido/:id/:slug) con marcador en vivo por SSE, botón Compartir integrado en la ficha del partido (hoja nativa móvil o portapapeles con toast), pestañas sincronizadas por ?tab= y mini-tabla contextual.',
+      },
+      {
+        category: 'changed',
+        text: 'En partidos finalizados con resumen de YouTube activo, la pestaña Resumen aparece primero y se abre automáticamente sobre las estadísticas sin consumir cuota adicional.',
+      },
+      {
+        category: 'changed',
+        text: 'Migración de la iconografía de la aplicación (barra superior, pestañas, favoritos, eventos y formularios) a iconos SVG nítidos de lucide-react y tarjetas disciplinarias CSS.',
+      },
+      {
+        category: 'fixed',
+        text: 'Mejora de contraste en Modo Día (Soft Slate) para las etiquetas LOC/VIS y resultados G/E/P en la sección de partidos previos.',
+      },
+    ],
+  },
+  {
+    id: 'api-0.7.1',
+    component: 'api',
+    version: '0.7.1',
+    date: '2026-12-09',
+    title: 'Detección de Resumen YouTube Activo en MatchDetailResponse (Cero Cuota)',
+    summary:
+      'Adjunta en el detalle del partido el resumen de YouTube ya cacheado o curado por Admin mediante lectura directa en PostgreSQL.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'added',
+        text: 'Nuevo campo opcional highlights en GET /api/v1/matches/{id}/details servido desde match_media_cache sin consumir cuota de YouTube Data API.',
+      },
+    ],
+  },
+  {
     id: 'web-0.12.1',
     component: 'web',
     version: '0.12.1',
@@ -62,7 +106,6 @@ export const RELEASES: ReleaseEntry[] = [
     title: 'Corrección de superposición al hacer scroll en móviles',
     summary:
       'Ajuste de jerarquía de capas (z-index) en pantallas móviles para que la barra de perfil y tema pase siempre por debajo de la cabecera fija de ligas.',
-    isLatestForComponent: true,
     changes: [
       {
         category: 'fixed',
@@ -117,7 +160,6 @@ export const RELEASES: ReleaseEntry[] = [
     title: 'Catálogo de Transmisión Chile / LATAM y Resúmenes YouTube con Caché DB',
     summary:
       'Exposición de canales oficiales por torneo y partido (con overrides administrativos) y motor híbrido bajo demanda para resúmenes en YouTube con caché permanente en PostgreSQL.',
-    isLatestForComponent: true,
     changes: [
       {
         category: 'added',
