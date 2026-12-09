@@ -1,40 +1,36 @@
-# Guía de Despliegue y Entornos — Pichanguinha FC (Frontend)
+# Guía de Despliegue y Entornos — `pichanguinha-fc-web` (Vercel + Cloudflare)
 
-Este repositorio corresponde al dashboard React + TypeScript + Vite que consume la API REST y el stream **SSE** del backend `pichanguinha-fc`.
+Este repositorio corresponde a la aplicación React + TypeScript + Vite que se comunica con `pichanguinha-fc` (`https://api.pichanguinha.dev`) y `pichanguinha-auth` (`https://auth.pichanguinha.dev`).
 
----
-
-## 1. Costos y enlaces oficiales
-
-| Plataforma | Plan recomendado | Costo aprox. | Uso comercial | URL oficial |
-| :--- | :--- | :--- | :--- | :--- |
-| **Vercel** *(recomendado)* | **Hobby** (personal) / **Pro** (comercial) | **$0/mes** / **$20 USD/mes** | Solo en **Pro** | https://vercel.com/pricing |
-| **Cloudflare Pages** *(alternativa)* | **Free** | **$0/mes** | Permitido | https://www.cloudflare.com/plans/developer-platform/ |
-| **Railway** *(backend + PostgreSQL)* | **Hobby** | **$5 USD/mes** (incluye $5 de uso) | Permitido | https://railway.com/pricing |
+> Para la coordinación completa entre Local, Staging (`develop`) y Producción (`main`), revisa [`docs/ENVIRONMENTS.md`](./docs/ENVIRONMENTS.md).
 
 ---
 
-## 2. Estrategia de archivos `.env` (Pruebas vs Producción)
+## 1. Dominios, DNS y Same-Site Cookies
 
-Los archivos `.env` reales están ignorados en `.gitignore`. Solo se versionan las plantillas `*.example`:
+Al operar todo bajo el dominio raíz **`pichanguinha.dev`** (`www.pichanguinha.dev`, `api.pichanguinha.dev`, `auth.pichanguinha.dev`):
+- Todos los servicios comparten el mismo *site* (`pichanguinha.dev`), permitiendo cookies **`HttpOnly; Secure; SameSite=Lax`** nativas entre `www.pichanguinha.dev` y `auth.pichanguinha.dev`.
+- En **Cloudflare → DNS → Registros**, todos los registros apuntando a Vercel (`@` y `www`) y Railway (`api` y `auth`) deben estar en **Solo DNS (nube gris)** para que Vercel y Railway administren sus certificados TLS directamente.
 
-| Entorno | Archivo / Configuración | `VITE_API_BASE_URL` | Notas |
+---
+
+## 2. Política CSP y Rewrites (`vercel.json`)
+
+[`vercel.json`](./vercel.json) define:
+1. Rewrite SPA `/(.*) -> /index.html` para todas las rutas de `React Router v7`.
+2. Cabeceras estrictas (`X-Frame-Options: DENY`, `HSTS`, `nosniff`, `Permissions-Policy`) y `Content-Security-Policy`:
+   - `connect-src 'self' https://*.pichanguinha.dev https://*.up.railway.app` (habilita REST, SSE y Auth en producción y staging).
+   - `img-src` autorizado para escudos oficiales (`api-sports.io`, `espncdn.com`, `football-data.org`).
+
+---
+
+## 3. Variables de Entorno en Vercel (Producción vs Preview/Staging)
+
+Las variables `VITE_*` se inyectan en tiempo de build; **nunca** coloques claves secretas aquí.
+
+| Variable | Local (`.env`) | Vercel **Preview** (`develop` → Staging) | Vercel **Production** (`main`) |
 | :--- | :--- | :--- | :--- |
-| **Local / Pruebas** | `.env` (copiado desde `.env.example`) | `http://localhost:8080/api/v1` | Conecta al backend Spring Boot corriendo localmente |
-| **Producción (Vercel)** | Vercel -> Settings -> Environment Variables (ver `.env.production.example`) | `https://TU-BACKEND.up.railway.app/api/v1` | Sin barra final `/`; nunca guardar secretos en variables `VITE_*` |
+| `VITE_API_BASE_URL` | `http://localhost:8080/api/v1` | URL del servicio `pichanguinha-fc` Staging + `/api/v1` | `https://api.pichanguinha.dev/api/v1` |
+| `VITE_AUTH_API_BASE_URL` | `http://localhost:8082/api` | URL del servicio `pichanguinha-auth` Staging + `/api` | `https://auth.pichanguinha.dev/api` |
 
----
-
-## 3. Flujo paso a paso para desplegar en Vercel
-
-1. **Despliega primero el backend** (`pichanguinha-fc`) y PostgreSQL en Railway (ver `DEPLOY.md` del repositorio backend) y obtén su dominio HTTPS, por ejemplo:
-   `https://pichanguinha-fc-production.up.railway.app`
-2. Entra a https://vercel.com e inicia sesión con **GitHub**.
-3. Haz clic en **Add New -> Project** y selecciona `RGZRDEV/pichanguinha-fc-web`.
-4. Vercel detectará automáticamente **Vite** usando `vercel.json` (`npm run build` -> `dist/`).
-5. En **Environment Variables**, crea:
-   - **Key:** `VITE_API_BASE_URL`
-   - **Value:** `https://TU-BACKEND.up.railway.app/api/v1`
-   - **Environments:** Production *(y Preview si deseas probar PRs contra ese backend)*.
-6. Pulsa **Deploy** y copia la URL asignada (ej. `https://pichanguinha-fc-web.vercel.app`).
-7. **Actualiza CORS en Railway:** en el servicio backend, configura `CORS_ALLOWED_ORIGINS` con la URL exacta de tu despliegue en Vercel para que el navegador permita las peticiones REST y SSE.
+*(En Vercel → **Settings → Environment Variables**, asigna cada conjunto exactamente a su scope `Production` o `Preview` correspondiente.)*
