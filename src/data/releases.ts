@@ -55,6 +55,30 @@ export const CATEGORY_META: Record<ChangeCategory, { label: string }> = {
  */
 export const RELEASES: ReleaseEntry[] = [
   {
+    id: 'web-0.12.1',
+    component: 'web',
+    version: '0.12.1',
+    date: '2026-12-09',
+    title: 'Corrección de superposición al hacer scroll en móviles',
+    summary:
+      'Ajuste de jerarquía de capas (z-index) en pantallas móviles para que la barra de perfil y tema pase siempre por debajo de la cabecera fija de ligas.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'fixed',
+        text: 'Se elevó la cabecera móvil fija (.sidebar a z-index: 60) sobre la barra superior (.topbar en z-index: 10), evitando que el botón de perfil y controles se superpongan al deslizar.',
+      },
+      {
+        category: 'fixed',
+        text: 'Se protegió la visibilidad de la cabecera de marca en móviles cuando la barra lateral estaba colapsada previamente en escritorio.',
+      },
+      {
+        category: 'added',
+        text: 'Nueva prueba de regresión de scroll y capas en Chrome real (npm run test:ui) validando elementFromPoint en viewport móvil 390×844.',
+      },
+    ],
+  },
+  {
     id: 'web-0.12.0',
     component: 'web',
     version: '0.12.0',
@@ -62,7 +86,6 @@ export const RELEASES: ReleaseEntry[] = [
     title: 'Preferencias Persistentes (12h/24h + Tema), Menú Agrupado, Dónde Ver y Resúmenes YouTube',
     summary:
       'Personalización sincronizada por cuenta de usuario, nueva navegación compacta por categorías en escritorio y móvil, canales oficiales en Chile/LATAM y resúmenes YouTube bajo demanda.',
-    isLatestForComponent: true,
     changes: [
       {
         category: 'added',
