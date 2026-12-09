@@ -143,8 +143,9 @@ a:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 4px 8px;
+  padding: 4px 6px;
   width: 100%;
+  min-width: 0;
 }
 
 .sidebar.is-collapsed .sidebar-brand {
@@ -165,6 +166,8 @@ a:focus-visible {
   justify-content: center;
   width: 28px;
   height: 28px;
+  padding: 0;
+  line-height: 1;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface-card-soft);
@@ -204,6 +207,11 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-brand-text {
   min-width: 0;
 }
 
@@ -217,10 +225,13 @@ a:focus-visible {
 }
 
 .sidebar-brand h1 {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-subtitle {
@@ -228,7 +239,7 @@ a:focus-visible {
   color: var(--text-muted);
 }
 
-.mobile-conn-badge {
+.conn-badge.mobile-conn-badge {
   display: none;
 }
 
@@ -1847,7 +1858,7 @@ a:focus-visible {
     font-size: 0.98rem;
   }
 
-  .mobile-conn-badge {
+  .conn-badge.mobile-conn-badge {
     display: inline-flex;
     font-size: 0.7rem;
     padding: 4px 9px;
@@ -4171,7 +4182,7 @@ a:focus-visible {
 .mobile-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 2000;
   background: rgba(2, 6, 23, 0.62);
   backdrop-filter: blur(4px);
   display: flex;
@@ -4190,6 +4201,7 @@ a:focus-visible {
 .mobile-drawer {
   width: min(320px, 84vw);
   height: 100%;
+  max-height: 100dvh;
   background: var(--surface);
   border-left: 1px solid var(--border);
   box-shadow: -12px 0 36px rgba(2, 6, 23, 0.45);
@@ -5250,6 +5262,268 @@ a:focus-visible {
 
 :root[data-theme="light"] .league-item {
   background: transparent;
+}
+
+/* Light Mode — Daylight Soft Slate Standings, Cards, KPIs & Badges */
+:root[data-theme="light"] .standings-header h3,
+:root[data-theme="light"] .team-row.is-winner .team-name,
+:root[data-theme="light"] .score-digit.is-winner,
+:root[data-theme="light"] .pts-cell {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .standings-table th {
+  color: #334155;
+  font-weight: 700;
+  border-bottom-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] .standings-table td {
+  color: var(--text);
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .standings-table tbody tr:hover {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+:root[data-theme="light"] .standings-table tbody tr.is-live-row {
+  background: rgba(5, 150, 105, 0.06);
+}
+
+:root[data-theme="light"] .standings-table tbody tr.is-live-row:hover {
+  background: rgba(5, 150, 105, 0.11);
+}
+
+:root[data-theme="light"] .standings-group-heading {
+  color: #1e293b;
+}
+
+:root[data-theme="light"] .standings-mode-toggle {
+  background: #e2e8f0;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .standings-mode-btn {
+  color: #475569;
+}
+
+:root[data-theme="light"] .standings-mode-btn:hover {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .standings-mode-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="light"] .standings-mode-btn.active.is-live {
+  background: #dcfce7;
+  color: #047857;
+  box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.35);
+}
+
+:root[data-theme="light"] .standings-live-banner {
+  background: #ecfdf5;
+  border-color: rgba(5, 150, 105, 0.28);
+  color: #065f46;
+}
+
+:root[data-theme="light"] .group-tab-btn {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #334155;
+}
+
+:root[data-theme="light"] .group-tab-btn:hover {
+  background: #e2e8f0;
+  border-color: rgba(15, 23, 42, 0.22);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .group-tab-btn.active {
+  background: rgba(5, 150, 105, 0.13);
+  border-color: rgba(5, 150, 105, 0.45);
+  color: #065f46;
+}
+
+:root[data-theme="light"] .standings-legend {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="light"] .legend-item {
+  color: #334155;
+}
+
+:root[data-theme="light"] .form-dir-hint {
+  color: #64748b;
+}
+
+:root[data-theme="light"] .pts-live-delta,
+:root[data-theme="light"] .pts-cell.is-live-pts.is-win,
+:root[data-theme="light"] .gd-pos,
+:root[data-theme="light"] .pos-delta.is-up,
+:root[data-theme="light"] .kpi-value {
+  color: #047857;
+}
+
+:root[data-theme="light"] .pts-cell.is-live-pts.is-draw,
+:root[data-theme="light"] .is-live-stat {
+  color: #334155;
+}
+
+:root[data-theme="light"] .pts-cell.is-live-pts.is-loss,
+:root[data-theme="light"] .gd-neg,
+:root[data-theme="light"] .pos-delta.is-down {
+  color: #b91c1c;
+}
+
+:root[data-theme="light"] .pos-dot.zone-primary {
+  background: #dcfce7;
+  color: #065f46;
+  border: 1px solid rgba(5, 150, 105, 0.25);
+}
+
+:root[data-theme="light"] .pos-dot.zone-secondary {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid rgba(2, 132, 199, 0.25);
+}
+
+:root[data-theme="light"] .pos-dot.zone-tertiary {
+  background: #e0e7ff;
+  color: #3730a3;
+  border: 1px solid rgba(79, 70, 229, 0.25);
+}
+
+:root[data-theme="light"] .pos-dot.zone-relegation-playoff {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid rgba(217, 119, 6, 0.25);
+}
+
+:root[data-theme="light"] .pos-dot.zone-relegation {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid rgba(220, 38, 38, 0.25);
+}
+
+:root[data-theme="light"] .form-pill.is-latest {
+  box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.55);
+}
+
+:root[data-theme="light"] .form-w {
+  background: #dcfce7;
+  color: #166534;
+}
+
+:root[data-theme="light"] .form-d {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+:root[data-theme="light"] .form-l {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+:root[data-theme="light"] .standing-live-chip {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #1e293b;
+}
+
+:root[data-theme="light"] .standing-live-chip.is-win {
+  background: #dcfce7;
+  border-color: rgba(5, 150, 105, 0.35);
+  color: #065f46;
+}
+
+:root[data-theme="light"] .standing-live-chip.is-draw {
+  background: #e2e8f0;
+  border-color: rgba(71, 85, 105, 0.3);
+  color: #1e293b;
+}
+
+:root[data-theme="light"] .standing-live-chip.is-loss {
+  background: #fee2e2;
+  border-color: rgba(220, 38, 38, 0.35);
+  color: #991b1b;
+}
+
+:root[data-theme="light"] .status-badge {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+:root[data-theme="light"] .status-badge.live,
+:root[data-theme="light"] .conn-badge.connected {
+  background: #dcfce7;
+  border-color: rgba(5, 150, 105, 0.35);
+  color: #065f46;
+}
+
+:root[data-theme="light"] .status-badge.imminent {
+  background: #ccfbf1;
+  color: #115e59;
+}
+
+:root[data-theme="light"] .status-badge.today {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+:root[data-theme="light"] .status-badge.disrupted,
+:root[data-theme="light"] .conn-badge.reconnecting {
+  background: #fef3c7;
+  border-color: rgba(217, 119, 6, 0.35);
+  color: #92400e;
+}
+
+:root[data-theme="light"] .conn-badge.connecting {
+  background: #e2e8f0;
+  border-color: rgba(71, 85, 105, 0.3);
+  color: #334155;
+}
+
+:root[data-theme="light"] .conn-badge.fallback {
+  background: #dbeafe;
+  border-color: rgba(37, 99, 235, 0.35);
+  color: #1e40af;
+}
+
+:root[data-theme="light"] .match-center-btn {
+  background: rgba(5, 150, 105, 0.1);
+  border-color: rgba(5, 150, 105, 0.32);
+  color: #047857;
+}
+
+:root[data-theme="light"] .match-center-btn:hover {
+  background: rgba(5, 150, 105, 0.18);
+  border-color: rgba(5, 150, 105, 0.5);
+  color: #065f46;
+}
+
+:root[data-theme="light"] .desktop-right-tabs {
+  background: #e2e8f0;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .league-kpi-card {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="light"] .mc-meta-pill {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #334155;
+}
+
+:root[data-theme="light"] .mc-tab-btn.active {
+  color: #065f46;
 }
 
 @media (max-width: 860px) {

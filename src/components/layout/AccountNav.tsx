@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../routes/paths';
@@ -33,6 +34,15 @@ export function AccountNav() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
   }, [drawerOpen]);
 
   const handleLogout = async () => {
@@ -122,12 +132,14 @@ export function AccountNav() {
         )}
       </button>
 
-      {drawerOpen && (
-        <div
-          className="mobile-drawer-backdrop"
-          role="presentation"
-          onClick={() => setDrawerOpen(false)}
-        >
+      {drawerOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="mobile-drawer-backdrop"
+            role="presentation"
+            onClick={() => setDrawerOpen(false)}
+          >
           <aside
             id="mobile-account-drawer"
             className="mobile-drawer"
@@ -253,8 +265,9 @@ export function AccountNav() {
               <span className="mobile-drawer-version">Web v{__APP_VERSION__}</span>
             </div>
           </aside>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }
