@@ -2,6 +2,9 @@ export type UserRole = 'USER' | 'ADMIN';
 
 export type AuthStatus = 'bootstrapping' | 'authenticated' | 'anonymous';
 
+export type TimeFormat = '24h' | '12h';
+export type ThemePreference = 'dark' | 'light';
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -10,6 +13,8 @@ export interface UserProfile {
   role: UserRole;
   preferredCompetitionCode: string | null;
   bio: string | null;
+  timeFormat?: TimeFormat;
+  preferredTheme?: ThemePreference | null;
   totpEnabled: boolean;
   createdAt: string;
   lastLoginAt: string | null;
@@ -52,6 +57,14 @@ export interface UpdateProfilePayload {
   displayName: string;
   bio: string | null;
   preferredCompetitionCode: string | null;
+  timeFormat?: TimeFormat;
+  preferredTheme?: ThemePreference | null;
+}
+
+export interface UpdatePreferencesPayload {
+  timeFormat?: TimeFormat;
+  preferredTheme?: ThemePreference;
+  preferredCompetitionCode?: string | null;
 }
 
 export interface ChangePasswordPayload {

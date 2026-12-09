@@ -2,11 +2,12 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppPageLayout } from '../components/layout/AppPageLayout';
 import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { ROUTES } from '../routes/paths';
 import { authApi } from '../services/authApi';
-import type { AdminUserRow, PageResponse, UserRole } from '../types/auth';
+import type { AdminUserRow, PageResponse, TimeFormat, UserRole } from '../types/auth';
 
-function formatShortDate(iso: string | null): string {
+function formatShortDate(iso: string | null, timeFormat: TimeFormat = '24h'): string {
   if (!iso) return 'Nunca';
   try {
     return new Intl.DateTimeFormat('es-CL', {
@@ -14,6 +15,7 @@ function formatShortDate(iso: string | null): string {
       month: 'short',
       hour: '2-digit',
       minute: '2-digit',
+      hour12: timeFormat === '12h',
     }).format(new Date(iso));
   } catch {
     return iso;
@@ -22,6 +24,7 @@ function formatShortDate(iso: string | null): string {
 
 export function AdminUsersPage() {
   const { user, authConfigured } = useAuth();
+  const { timeFormat } = usePreferences();
 
   const [searchInput, setSearchInput] = useState('');
   const [appliedQuery, setAppliedQuery] = useState('');
@@ -197,7 +200,7 @@ export function AdminUsersPage() {
                           </span>
                         </td>
                         <td className="admin-td-date admin-date-cell" data-label="Último acceso">
-                          {formatShortDate(row.lastLoginAt)}
+                          {formatShortDate(row.lastLoginAt, timeFormat)}
                         </td>
                         <td className="admin-td-actions" data-label="Acciones">
                           <div className="admin-actions-cell">

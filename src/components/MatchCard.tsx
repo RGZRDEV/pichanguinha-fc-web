@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePreferences } from '../context/PreferencesContext';
 import type { Match, Team } from '../types/football';
 import { getMatchStatusBadge } from '../utils/matchSchedule';
 import { OptimizedImage } from './OptimizedImage';
@@ -20,6 +21,7 @@ export function MatchCard({
   eagerCrests = false,
   onOpenDetail,
 }: MatchCardProps) {
+  const { timeFormat } = usePreferences();
   const [showStats, setShowStats] = useState(false);
 
   const isLive = match.status === 'IN_PLAY' || match.status === 'PAUSED';
@@ -35,7 +37,7 @@ export function MatchCard({
   const awayStats = match.statistics.find((s) => s.teamId === match.awayTeam.id);
   const hasStats = Boolean(homeStats && awayStats);
 
-  const badge = getMatchStatusBadge(match, nowMs);
+  const badge = getMatchStatusBadge(match, nowMs, timeFormat);
 
   return (
     <article

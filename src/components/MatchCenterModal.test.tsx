@@ -182,4 +182,80 @@ describe('MatchCenterModal', () => {
     expect(screen.getByText(/A\. Vidal \(Penal fallado\)/)).toBeInTheDocument();
     expect(screen.queryByText(/A\. Vidal \(P\)/)).not.toBeInTheDocument();
   });
+
+  it('displays Chile broadcast info on upcoming match and lazily fetches YouTube highlights only for FINISHED matches', async () => {
+    const upcomingMatch: Match = {
+      ...sampleMatch,
+      id: 88,
+      competitionCode: 'CHI',
+      competitionName: 'Primera División',
+      status: 'SCHEDULED',
+      minute: null,
+      homeScore: null,
+      awayScore: null,
+    };
+    const upcomingDetail: MatchDetail = {
+      ...sampleDetail,
+      match: upcomingMatch,
+      statCategories: [],
+      events: [],
+      broadcast: {
+        region: 'CL',
+        regionLabel: 'Chile',
+        channels: [
+          { name: 'TNT Sports Premium', type: 'TV', detail: 'TV cable y satélite en Chile' },
+          { name: 'Max / Estadio TNT', type: 'STREAMING', detail: 'Streaming oficial en Chile' },
+        ],
+        note: 'Derechos oficiales en Chile.',
+        isOverride: false,
+      },
+    };
+    vi.spyOn(footballApi, 'getMatchDetails').mockResolvedValueOnce(upcomingDetail);
+    const mediaSpy = vi.spyOn(footballApi, 'getMatchMedia').mockResolvedValue({
+      matchId: 89,
+      available: true,
+      status: 'RESOLVED',
+      youtubeVideoId: 'dQw4w9WgXcQ',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0',
+      watchUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      title: 'Arsenal 2-1 Liverpool | Resumen',
+      channelName: 'ESPN',
+      thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+      embeddable: true,
+      source: 'YOUTUBE_API',
+      searchFallbackUrl: 'https://www.youtube.com/results?search_query=Arsenal',
+      resolvedAt: '2026-12-09T02:00:00Z',
+    });
+
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <MatchCenterModal match={upcomingMatch} standings={[]} onClose={vi.fn()} />
+    );
+
+    expect(await screen.findByText(/Dónde ver en Chile/)).toBeInTheDocument();
+    expect(screen.getByText('TNT Sports Premium')).toBeInTheDocument();
+    expect(screen.getByText('Max / Estadio TNT')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Resumen/i })).not.toBeInTheDocument();
+    expect(mediaSpy).not.toHaveBeenCalled();
+
+    const finishedMatch: Match = { ...sampleMatch, id: 89, status: 'FINISHED', minute: 90 };
+    vi.spyOn(footballApi, 'getMatchDetails').mockResolvedValueOnce({
+      ...sampleDetail,
+      match: finishedMatch,
+    });
+    rerender(<MatchCenterModal match={finishedMatch} standings={[]} onClose={vi.fn()} />);
+
+    const highlightsTab = await screen.findByRole('tab', { name: /Resumen/i });
+    expect(mediaSpy).not.toHaveBeenCalled();
+
+    await user.click(highlightsTab);
+    await waitFor(() => {
+      expect(mediaSpy).toHaveBeenCalledWith(89, expect.any(Object));
+    });
+    expect(await screen.findByText('Arsenal 2-1 Liverpool | Resumen')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Abrir en YouTube/i })).toHaveAttribute(
+      'href',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    );
+  });
 });
