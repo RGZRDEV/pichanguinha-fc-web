@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.9.3] - 2026-12-08
+
+### Documentation
+- **Onboarding didáctico multi-dispositivo (`docs/didactic-onboarding`):**
+  - Reescrito [`README.md`](./README.md) como guía principal de entrada al ecosistema de 3 repositorios (`pichanguinha-fc-web`, `pichanguinha-fc`, `pichanguinha-auth`) con diagrama Mermaid, recorrido simple de SSE + `F5` cookie `HttpOnly` + favoritos JWKS, mapa completo de rutas SPA, requisitos e instrucciones exactas en 5 pasos para macOS/Linux y Windows PowerShell, regla de seguridad `VITE_*` y tabla de troubleshooting.
+  - Actualizado [`.env.example`](./.env.example) dejando `VITE_AUTH_API_BASE_URL=http://localhost:8082/api` listo por defecto para desarrollo local completo y advertencia de seguridad Vite.
+  - Actualizados [`docs/ENVIRONMENTS.md`](./docs/ENVIRONMENTS.md) y [`docs/HANDOFF.md`](./docs/HANDOFF.md).
+
 ## [0.9.2] - 2026-12-08
 
 ### Documentation
