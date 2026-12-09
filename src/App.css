@@ -2097,23 +2097,41 @@ a:focus-visible {
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    rgba(148, 163, 184, 0.1) 25%,
-    rgba(148, 163, 184, 0.22) 50%,
-    rgba(148, 163, 184, 0.1) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmerSlide 1.35s ease-in-out infinite;
+  background: rgba(148, 163, 184, 0.16);
+  animation: shimmerPulse 1.4s ease-in-out infinite;
+  will-change: opacity;
 }
 
-@keyframes shimmerSlide {
-  0% {
-    background-position: 200% 0;
-  }
+@keyframes shimmerPulse {
+  0%,
   100% {
-    background-position: -200% 0;
+    opacity: 0.48;
   }
+  50% {
+    opacity: 0.96;
+  }
+}
+
+:root[data-theme="light"] .skeleton-shimmer {
+  background: rgba(100, 116, 139, 0.18);
+}
+
+.sk-filter-chip {
+  display: inline-block;
+  width: 86px;
+  height: 31px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sk-mobile-tab {
+  flex: 1;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.mobile-view-tabs.is-skeleton {
+  pointer-events: none;
 }
 
 .sk-bar {

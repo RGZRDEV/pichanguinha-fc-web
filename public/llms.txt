@@ -1,0 +1,13 @@
+# Pichanguinha FC
+
+> Live football scores, real-time projected league standings, match statistics, lineups, TV/streaming broadcast guides for Chile and LATAM, and on-demand YouTube match highlights.
+
+## Public Pages
+- [Live Dashboard](https://www.pichanguinha.dev/): Main competition hub with real-time SSE scores and standings.
+- [Live Matches](https://www.pichanguinha.dev/en-vivo): Active matches across all tracked competitions.
+- [Competition View](https://www.pichanguinha.dev/liga/PL): Dedicated schedule, projected table, and top scorers/assists by league code (`PL`, `PD`, `SA`, `BL1`, `CL`, `CLI`, `CHI`, `ARG`, `MLS`).
+- [Shareable Match Center](https://www.pichanguinha.dev/partido/{id}): Public match detail page with stats, events, lineups, form, broadcast channels, and highlights.
+- [Release Changelog](https://www.pichanguinha.dev/novedades): Public version history across Web, Core API, and Auth API.
+
+## API Documentation
+- [Core Football API Swagger](https://api.pichanguinha.dev/swagger-ui.html): Public read-only REST & SSE endpoints for matches, standings, leaders, and broadcast guides.
