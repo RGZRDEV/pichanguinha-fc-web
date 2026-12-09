@@ -16,6 +16,8 @@ import {
   isAuthServiceConfigured,
   setAccessToken,
 } from '../services/authApi';
+import { ROUTES } from '../routes/paths';
+import { useToast } from './ToastContext';
 import type {
   AuthStatus,
   AuthTokenResponse,
@@ -63,6 +65,7 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children, initialState }: AuthProviderProps) {
   const authConfigured = isAuthServiceConfigured();
+  const { pushToast } = useToast();
 
   const [status, setStatus] = useState<AuthStatus>(() => {
     if (initialState) return initialState.status;
@@ -184,9 +187,15 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
         : [team, ...previous];
 
       setFavoriteTeams(optimistic);
+      const label = team.shortName || team.name;
       try {
         if (alreadyFavorite) {
           await footballApi.removeFavoriteTeam(team.id);
+          pushToast({
+            variant: 'info',
+            title: `${label} quitado de favoritos`,
+            crestUrl: team.crestUrl,
+          });
         } else {
           const saved = await footballApi.addFavoriteTeam(team.id);
           setFavoriteTeams((curr) =>
@@ -194,13 +203,25 @@ export function AuthProvider({ children, initialState }: AuthProviderProps) {
               ? curr.map((item) => (item.id === saved.id ? saved : item))
               : [saved, ...curr]
           );
+          pushToast({
+            variant: 'info',
+            title: `${label} agregado a tus favoritos`,
+            crestUrl: saved.crestUrl ?? team.crestUrl,
+            actionLabel: 'Ver en Favoritos →',
+            actionTo: ROUTES.FAVORITES,
+          });
         }
       } catch (err) {
         setFavoriteTeams(previous);
+        pushToast({
+          variant: 'error',
+          title: `No se pudo actualizar ${label}`,
+          subtitle: err instanceof Error ? err.message : 'Intenta nuevamente.',
+        });
         throw err;
       }
     },
-    [status, user]
+    [pushToast, status, user]
   );
 
   const applyAuthenticatedResponse = useCallback((res: AuthTokenResponse) => {

@@ -194,7 +194,7 @@ export function ChangelogPage() {
         </article>
       </section>
 
-      <section className="page-card changelog-controls" aria-label="Filtrar historial de versiones">
+      <section className="info-panel changelog-controls" aria-label="Filtrar historial de versiones">
         <div className="changelog-search-row">
           <label htmlFor="changelog-search" className="sr-only">
             Buscar en historial de versiones
@@ -256,7 +256,7 @@ export function ChangelogPage() {
       </section>
 
       {filteredReleases.length === 0 ? (
-        <div className="page-card changelog-empty">
+        <div className="info-panel changelog-empty">
           <p>No encontramos versiones que coincidan con los filtros seleccionados.</p>
           <button type="button" className="account-btn primary" onClick={resetFilters}>
             Restablecer filtros
@@ -265,7 +265,7 @@ export function ChangelogPage() {
       ) : (
         <ol className="changelog-timeline">
           {filteredReleases.map((release) => (
-            <li key={release.id} className="page-card changelog-card">
+            <li key={release.id} className="info-panel changelog-card">
               <div className="changelog-card-head">
                 <div className="changelog-card-badges">
                   <span className={`comp-badge is-${release.component}`}>

@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppPageLayout } from '../components/layout/AppPageLayout';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { ROUTES } from '../routes/paths';
 import { authApi } from '../services/authApi';
 import type { SessionInfo, TwoFactorSetupResponse } from '../types/auth';
@@ -60,6 +61,7 @@ function formatDateTime(iso: string): string {
 
 export function ProfilePage() {
   const { user, isAdmin, authConfigured, updateUserProfile, logoutAll } = useAuth();
+  const { pushToast } = useToast();
   const navigate = useNavigate();
 
   // Perfil editable
@@ -168,6 +170,7 @@ export function ProfilePage() {
       });
       updateUserProfile(updated);
       setProfileMessage({ text: 'Perfil actualizado correctamente.', isError: false });
+      pushToast({ variant: 'success', title: 'Perfil actualizado' });
     } catch (err) {
       setProfileMessage({
         text: err instanceof Error ? err.message : 'No se pudo guardar el perfil.',
@@ -215,6 +218,7 @@ export function ProfilePage() {
         text: 'Contraseña actualizada. Tus sesiones previas fueron revocadas por seguridad.',
         isError: false,
       });
+      pushToast({ variant: 'success', title: 'Contraseña actualizada' });
       void loadSessions();
     } catch (err) {
       setPasswordMessage({
@@ -232,6 +236,7 @@ export function ProfilePage() {
     try {
       await authApi.revokeSession(sessionId);
       setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      pushToast({ variant: 'info', title: 'Sesión revocada correctamente' });
     } catch (err) {
       setSessionsError(err instanceof Error ? err.message : 'No se pudo revocar la sesión.');
     } finally {
@@ -374,6 +379,7 @@ export function ProfilePage() {
     try {
       await navigator.clipboard.writeText(recoveryCodes.join('\n'));
       setTotpMessage({ text: 'Códigos de respaldo copiados al portapapeles.', isError: false });
+      pushToast({ variant: 'success', title: 'Códigos de respaldo copiados' });
     } catch {
       setTotpMessage({ text: 'No se pudo copiar automáticamente; guárdalos manualmente.', isError: true });
     }
@@ -761,15 +767,25 @@ export function ProfilePage() {
                     <strong>{summarizeUserAgent(session.userAgent)}</strong>
                     {session.current && <span className="session-badge-current">Sesión actual</span>}
                   </div>
-                  <small>
-                    IP: {session.ipAddress ?? '—'} · Iniciada: {formatDateTime(session.createdAt)} ·
-                    Expira: {formatDateTime(session.expiresAt)}
-                  </small>
+                  <dl className="session-meta-grid">
+                    <div>
+                      <dt>IP</dt>
+                      <dd className="session-ip">{session.ipAddress ?? '—'}</dd>
+                    </div>
+                    <div>
+                      <dt>Iniciada</dt>
+                      <dd>{formatDateTime(session.createdAt)}</dd>
+                    </div>
+                    <div>
+                      <dt>Expira</dt>
+                      <dd>{formatDateTime(session.expiresAt)}</dd>
+                    </div>
+                  </dl>
                 </div>
 
                 <button
                   type="button"
-                  className="account-btn subtle"
+                  className="account-btn subtle session-revoke-btn"
                   disabled={revokingId === session.id}
                   onClick={() => void handleRevokeSession(session.id)}
                 >
