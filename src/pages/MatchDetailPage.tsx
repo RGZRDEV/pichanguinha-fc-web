@@ -1,4 +1,4 @@
-import { ArrowLeft, Share2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AccountNav } from '../components/layout/AccountNav';
@@ -280,17 +280,6 @@ export function MatchDetailPage() {
         </div>
 
         <div className="page-topbar-right">
-          {match && (
-            <button
-              type="button"
-              className="mc-share-btn match-mobile-share-btn"
-              onClick={() => void handleShare()}
-              aria-label="Compartir partido"
-            >
-              <Share2 size={14} strokeWidth={2.2} aria-hidden="true" />
-              <span>Compartir</span>
-            </button>
-          )}
           <ThemeToggle />
           <AccountNav />
         </div>

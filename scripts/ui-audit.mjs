@@ -456,7 +456,12 @@ async function run() {
     await pageWaitSafe(mPage, 150);
     await mPage.goto(desktopMatchUrl, { waitUntil: 'networkidle' });
     await mPage.waitForSelector('.match-page-hero-card', { timeout: 10000 });
-    await pageWaitSafe(mPage, 400);
+    await mPage
+      .waitForSelector('.mc-stats-wrap, .mc-timeline, .mc-lineups, .mc-preview, .mc-highlights-wrap', {
+        timeout: 10000,
+      })
+      .catch(() => {});
+    await pageWaitSafe(mPage, 250);
 
     const matchMobileOverflow = await mPage.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -466,13 +471,47 @@ async function run() {
       `Mobile MatchDetailPage horizontal overflow: ${matchMobileOverflow}px`
     );
     assert(
-      await mPage.locator('.match-mobile-share-btn').isVisible(),
-      'Mobile MatchDetailPage topbar Share button must be visible'
+      (await mPage.locator('.match-page-topbar .mc-share-btn').count()) === 0,
+      'Mobile MatchDetailPage topbar must not contain Share button'
     );
     assert(
-      !(await mPage.locator('.match-page-hero-card .mc-share-btn').isVisible()),
-      'Mobile MatchDetailPage should avoid duplicate Share button inside hero card'
+      await mPage.locator('.match-page-hero-card .mc-share-btn').isVisible(),
+      'Mobile MatchDetailPage Share button must be visible inside match hero card'
     );
+
+    const matchFormContrast = await mPage.evaluate(() => {
+      const checkEl = (src) => {
+        const parseColor = (str) => {
+          const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+          return m ? { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] !== undefined ? Number(m[4]) : 1 } : null;
+        };
+        const lum = ({ r, g, b }) => {
+          const c = (x) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+          return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
+        };
+        let cur = src;
+        let bg = { r: 255, g: 255, b: 255, a: 1 };
+        while (cur && cur !== document.documentElement) {
+          const p = parseColor(getComputedStyle(cur).backgroundColor);
+          if (p && p.a > 0.2) { bg = p; break; }
+          cur = cur.parentElement;
+        }
+        const fg = parseColor(getComputedStyle(src).color);
+        const l1 = lum(fg), l2 = lum(bg);
+        return { ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), text: src.textContent?.trim() };
+      };
+      return {
+        haPills: Array.from(document.querySelectorAll('.mc-recent-list .mc-ha-pill')).slice(0, 6).map(checkEl),
+        formPills: Array.from(document.querySelectorAll('.mc-recent-list .form-pill')).slice(0, 6).map(checkEl),
+      };
+    });
+    for (const item of matchFormContrast.haPills) {
+      assert(item.ratio >= 4.5, `Light mode LOC/VIS pill "${item.text}" contrast too low: ${item.ratio.toFixed(2)}`);
+    }
+    for (const item of matchFormContrast.formPills) {
+      assert(item.ratio >= 4.5, `Light mode form pill "${item.text}" contrast too low: ${item.ratio.toFixed(2)}`);
+    }
+
     await maybeShot(mPage, '08-mobile-match-page-light.png');
 
     await mobileCtx.close();
