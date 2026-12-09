@@ -150,10 +150,12 @@ a:focus-visible {
 
 .sidebar.is-collapsed .sidebar-brand {
   flex-direction: column;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
   padding: 2px 0;
 }
 
+.sidebar.is-collapsed .brand-identity,
 .sidebar.is-collapsed .sidebar-brand-text,
 .sidebar.is-collapsed .sidebar-section-title,
 .sidebar.is-collapsed .league-meta {
@@ -367,6 +369,7 @@ a:focus-visible {
 
 .topbar {
   position: relative;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3284,6 +3287,8 @@ a:focus-visible {
 }
 
 .page-topbar {
+  position: relative;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5530,5 +5535,475 @@ a:focus-visible {
   :root[data-theme="light"] .league-item {
     background: var(--surface-card);
   }
+}
+
+/* Grouped Account Dropdown (Desktop) & Categorized Cards (Mobile + Desktop) */
+.account-dropdown-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.account-quick-fav {
+  font-size: 0.84rem;
+}
+
+.account-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-card-soft);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.account-dropdown-trigger:hover,
+.account-dropdown-trigger.is-open {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: var(--surface-elevated);
+}
+
+.account-trigger-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.account-trigger-chevron {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-left: 1px;
+}
+
+.account-desktop-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 310px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 20px 48px rgba(2, 6, 23, 0.55);
+  overflow: hidden;
+  z-index: 120;
+  animation: mcSheetIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.account-desktop-dropdown-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-card-soft);
+}
+
+.account-desktop-dropdown-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 68vh;
+  overflow-y: auto;
+}
+
+.account-desktop-dropdown-foot {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawer-group-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.drawer-group-card {
+  display: flex;
+  flex-direction: column;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.drawer-group-card > * + * {
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.account-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.account-menu-item:hover,
+.account-menu-item.is-active {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.drawer-group-card .mobile-drawer-link {
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  min-height: 44px;
+}
+
+.drawer-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.theme-segmented.is-compact {
+  padding: 2px;
+}
+
+.theme-segmented.is-compact .theme-seg-btn {
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  min-height: 28px;
+}
+
+/* Profile Preferences Box */
+.profile-prefs-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-card-soft);
+}
+
+.profile-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.profile-pref-row strong {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.profile-pref-row small {
+  display: block;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+/* Match Center Broadcast Guide (Chile / LATAM) */
+.mc-broadcast-card {
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(15, 23, 42, 0.68);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mc-broadcast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.mc-broadcast-override {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.mc-broadcast-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mc-channel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: rgba(30, 41, 59, 0.75);
+  color: var(--text);
+}
+
+.mc-channel-type {
+  font-size: 0.64rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.mc-channel-chip.is-tv .mc-channel-type {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+.mc-channel-chip.is-streaming .mc-channel-type {
+  background: rgba(168, 85, 247, 0.2);
+  color: #d8b4fe;
+}
+
+.mc-channel-chip.is-free .mc-channel-type {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+.mc-broadcast-note {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Match Center YouTube Highlights */
+.mc-highlights-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mc-highlights-card {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.72);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mc-yt-player-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.mc-yt-player-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.mc-yt-poster-btn {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: none;
+  background: #020617;
+  cursor: pointer;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.mc-yt-poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.75);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.mc-yt-poster-btn:hover .mc-yt-poster-img {
+  transform: scale(1.02);
+  filter: brightness(0.9);
+}
+
+.mc-yt-play-badge {
+  position: absolute;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.92);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.mc-yt-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+}
+
+.mc-yt-meta strong {
+  display: block;
+  font-size: 0.86rem;
+}
+
+.mc-yt-meta small {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.mc-yt-fallback {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.mc-yt-fallback h4 {
+  margin: 0 0 4px;
+  font-size: 0.92rem;
+}
+
+.mc-yt-fallback p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.mc-admin-media-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.mc-admin-media-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-card-soft);
+}
+
+.mc-admin-media-form input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+/* Light Mode — Dropdown, Grouped Drawer Cards, Broadcast & Highlights */
+:root[data-theme="light"] .account-dropdown-trigger {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] .account-trigger-avatar {
+  background: #dcfce7;
+  border-color: rgba(5, 150, 105, 0.35);
+  color: #065f46;
+}
+
+:root[data-theme="light"] .account-desktop-dropdown {
+  background: #ffffff;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16);
+}
+
+:root[data-theme="light"] .drawer-group-card {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="light"] .drawer-group-card > * + * {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .mc-broadcast-card {
+  background: #f8fafc;
+  border-color: rgba(2, 132, 199, 0.28);
+}
+
+:root[data-theme="light"] .mc-broadcast-override {
+  background: #dcfce7;
+  border-color: rgba(5, 150, 105, 0.3);
+  color: #065f46;
+}
+
+:root[data-theme="light"] .mc-channel-chip {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .mc-channel-chip.is-tv .mc-channel-type {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+:root[data-theme="light"] .mc-channel-chip.is-streaming .mc-channel-type {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
+:root[data-theme="light"] .mc-channel-chip.is-free .mc-channel-type {
+  background: #dcfce7;
+  color: #166534;
+}
+
+:root[data-theme="light"] .mc-highlights-card {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
 }
 

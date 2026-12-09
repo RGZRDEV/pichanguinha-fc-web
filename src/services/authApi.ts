@@ -13,6 +13,7 @@ import type {
   TwoFactorSetupResponse,
   TwoFactorStatus,
   TwoFactorVerifyPayload,
+  UpdatePreferencesPayload,
   UpdateProfilePayload,
   UserProfile,
   UserRole,
@@ -272,6 +273,12 @@ export const authApi = {
     }),
   updateProfile: (payload: UpdateProfilePayload) =>
     authFetchJson<UserProfile>('/v1/me/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+      attachBearer: true,
+    }),
+  updatePreferences: (payload: UpdatePreferencesPayload) =>
+    authFetchJson<UserProfile>('/v1/me/preferences', {
       method: 'PATCH',
       body: JSON.stringify(payload),
       attachBearer: true,

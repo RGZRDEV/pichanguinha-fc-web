@@ -150,4 +150,23 @@ describe('matchSchedule', () => {
       showPulseDot: false,
     });
   });
+
+  it('respects explicit 24h and 12h time format options', () => {
+    const now = new Date(2026, 11, 2, 10, 0, 0);
+    const afternoonKickoff = new Date(2026, 11, 2, 19, 30, 0);
+
+    const time24 = formatTimeOnly(afternoonKickoff, '24h');
+    const time12 = formatTimeOnly(afternoonKickoff, '12h');
+
+    expect(time24).toContain('19');
+    expect(time12).toMatch(/7:30|07:30/);
+    expect(time12).not.toBe(time24);
+
+    const badge12 = formatUpcomingKickoffBadge(
+      afternoonKickoff.toISOString(),
+      now.getTime(),
+      '12h'
+    );
+    expect(badge12.label).toBe(`Hoy · ${time12}`);
+  });
 });

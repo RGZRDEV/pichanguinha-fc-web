@@ -1,7 +1,9 @@
 import { type FormEvent, useState } from 'react';
+import { usePreferences } from '../context/PreferencesContext';
 import type { StreamState } from '../hooks/useLiveStream';
 import { footballApi } from '../services/api';
 import type { HealthStatus } from '../types/football';
+import { formatTimeOnly } from '../utils/matchSchedule';
 import { AccountNav } from './layout/AccountNav';
 import { ThemeToggle } from './layout/ThemeToggle';
 
@@ -12,6 +14,7 @@ interface LiveTickerBarProps {
 }
 
 export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBarProps) {
+  const { timeFormat } = usePreferences();
   const [devOpen, setDevOpen] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [tickFeedback, setTickFeedback] = useState<{
@@ -72,7 +75,7 @@ export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBa
 
         {lastEventAt && (
           <span className="last-update">
-            Último push: {new Date(lastEventAt).toLocaleTimeString('es-CL')}
+            Último push: {formatTimeOnly(new Date(lastEventAt), timeFormat)}
           </span>
         )}
       </div>

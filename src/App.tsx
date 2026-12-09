@@ -1,5 +1,6 @@
 import { ToastViewport } from './components/layout/ToastViewport';
 import { AuthProvider } from './context/AuthContext';
+import { PreferencesProvider } from './context/PreferencesContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { AppRoutes } from './routes/AppRoutes';
@@ -10,8 +11,10 @@ export function App() {
     <ThemeProvider>
       <ToastProvider>
         <AuthProvider>
-          <AppRoutes />
-          <ToastViewport />
+          <PreferencesProvider>
+            <AppRoutes />
+            <ToastViewport />
+          </PreferencesProvider>
         </AuthProvider>
       </ToastProvider>
     </ThemeProvider>
