@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { MatchesSkeleton, StandingsSkeleton } from '../components/DashboardSkeleton';
 import { LeagueSidebar } from '../components/LeagueSidebar';
 import { LeagueStatsPanel } from '../components/LeagueStatsPanel';
@@ -7,7 +7,6 @@ import { LiveNowStrip } from '../components/LiveNowStrip';
 import { LiveTickerBar } from '../components/LiveTickerBar';
 import { AppFooter } from '../components/layout/AppFooter';
 import { MatchCard } from '../components/MatchCard';
-import { MatchCenterModal } from '../components/MatchCenterModal';
 import { StandingsTable } from '../components/StandingsTable';
 import { useOptionalAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -24,6 +23,7 @@ import type {
   Standing,
 } from '../types/football';
 import { providerIncludesLiveStandings } from '../utils/liveStandings';
+import { buildMatchPath } from '../utils/matchShare';
 
 type StatusFilter = 'ALL' | 'LIVE' | 'UPCOMING' | 'FINISHED';
 type MobileTab = 'matches' | 'standings' | 'stats';
@@ -204,6 +204,7 @@ function readInitialSidebarCollapsed(): boolean {
 export function DashboardPage({ initialSection }: DashboardPageProps) {
   const { code: routeLeagueCode } = useParams<{ code?: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const auth = useOptionalAuth();
   const { pushToast } = useToast();
   const favoriteTeamIds = auth?.favoriteTeamIds;
@@ -228,10 +229,6 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
   const [leadersByComp, setLeadersByComp] = useState<Record<string, CompetitionLeaders>>({});
   const [loadingLeadersCode, setLoadingLeadersCode] = useState<string | null>(null);
   const [leadersErrorByComp, setLeadersErrorByComp] = useState<Record<string, string | null>>({});
-  const [activeMatchCenter, setActiveMatchCenter] = useState<{
-    id: number;
-    competitionCode: string;
-  } | null>(null);
   const [flashingIds, setFlashingIds] = useState<Record<number, boolean>>({});
   const [focusedMatchId, setFocusedMatchId] = useState<number | null>(null);
   const [liveGoalAnnouncement, setLiveGoalAnnouncement] = useState<string>('');
@@ -823,12 +820,15 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
 
   const handleOpenMatchCenter = useCallback(
     (match: Match) => {
-      setActiveMatchCenter({ id: match.id, competitionCode: match.competitionCode });
-      if (!loadedCompsRef.current.has(match.competitionCode)) {
-        ensureCompetitionLoaded(match.competitionCode, false);
-      }
+      navigate(buildMatchPath(match), {
+        state: {
+          match,
+          standings: standingsByComp[match.competitionCode] ?? [],
+          returnTo: location.pathname,
+        },
+      });
     },
-    [ensureCompetitionLoaded]
+    [location.pathname, navigate, standingsByComp]
   );
 
   const handleSelectLiveMatch = useCallback(
@@ -924,19 +924,9 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
   const selectedCompetition = competitions.find((c) => c.code === selectedCode);
   const visibleStandings = selectedCode !== 'LIVE' ? standingsByComp[selectedCode] ?? [] : [];
   const isSelectedCompLoading = loadingCompCode === selectedCode;
-  const activeCenterMatch = useMemo(() => {
-    if (!activeMatchCenter) return null;
-    const compList = matchesByComp[activeMatchCenter.competitionCode] ?? [];
-    return compList.find((m) => m.id === activeMatchCenter.id) ?? null;
-  }, [activeMatchCenter, matchesByComp]);
-  const activeCenterStandings = activeMatchCenter
-    ? standingsByComp[activeMatchCenter.competitionCode] ?? []
-    : [];
   const hasUpcomingVisibleMatches = useMemo(
-    () =>
-      visibleMatches.some((m) => isUpcomingStatus(m.status)) ||
-      (activeCenterMatch != null && isUpcomingStatus(activeCenterMatch.status)),
-    [visibleMatches, activeCenterMatch]
+    () => visibleMatches.some((m) => isUpcomingStatus(m.status)),
+    [visibleMatches]
   );
   const nowMs = useNowTick(hasUpcomingVisibleMatches);
 
@@ -1180,15 +1170,6 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
 
         <AppFooter apiVersion={health?.version ?? null} />
       </div>
-
-      {activeCenterMatch && (
-        <MatchCenterModal
-          match={activeCenterMatch}
-          standings={activeCenterStandings}
-          nowMs={nowMs}
-          onClose={() => setActiveMatchCenter(null)}
-        />
-      )}
     </div>
   );
 }

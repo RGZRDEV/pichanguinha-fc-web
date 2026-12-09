@@ -1,3 +1,4 @@
+import { ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import type { StreamState } from '../hooks/useLiveStream';
@@ -75,7 +76,11 @@ export function LeagueSidebar({
             title={collapsed ? 'Expandir menú de ligas' : 'Contraer menú de ligas'}
             onClick={onToggleCollapse}
           >
-            <span aria-hidden="true">{collapsed ? '»' : '«'}</span>
+            {collapsed ? (
+              <ChevronsRight size={15} strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <ChevronsLeft size={15} strokeWidth={2.2} aria-hidden="true" />
+            )}
           </button>
         )}
 

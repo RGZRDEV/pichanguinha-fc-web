@@ -316,6 +316,33 @@ async function run() {
       await maybeShot(page, '03-desktop-light-favorites.png');
     }
 
+    // Navigate from dashboard to the first match's shareable URL & audit desktop MatchDetailPage
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.match-center-btn', { timeout: 10000 });
+    await page.locator('.match-center-btn').first().click();
+    await page.waitForURL((u) => /\/partido\/\d+/.test(u.pathname), { timeout: 10000 });
+    await page.waitForSelector('.match-page-hero-card', { timeout: 10000 });
+    await page
+      .waitForSelector('.mc-stats-wrap, .mc-timeline, .mc-lineups, .mc-preview, .mc-highlights-wrap', {
+        timeout: 10000,
+      })
+      .catch(() => {});
+    await pageWaitSafe(page, 250);
+
+    const desktopMatchUrl = page.url();
+    const matchDesktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    assert(
+      matchDesktopOverflow <= 0,
+      `Desktop MatchDetailPage horizontal overflow: ${matchDesktopOverflow}px`
+    );
+    assert(
+      await page.locator('.match-page-hero-card .mc-share-btn').isVisible(),
+      'Desktop MatchDetailPage hero Share button should be visible'
+    );
+    await maybeShot(page, '07-desktop-match-page.png');
+
     await context.close();
 
     // 2. Mobile Audit (390x844)
@@ -423,6 +450,31 @@ async function run() {
     assert((await mobile24hBtn.getAttribute('aria-pressed')) === 'true', 'Mobile 24h toggle should update aria-pressed');
 
     await maybeShot(mPage, '05-mobile-light-drawer.png');
+
+    // Audit Mobile Dedicated Match Page (/partido/:id/:slug)
+    await mPage.locator('.mobile-drawer-close').click();
+    await pageWaitSafe(mPage, 150);
+    await mPage.goto(desktopMatchUrl, { waitUntil: 'networkidle' });
+    await mPage.waitForSelector('.match-page-hero-card', { timeout: 10000 });
+    await pageWaitSafe(mPage, 400);
+
+    const matchMobileOverflow = await mPage.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    assert(
+      matchMobileOverflow <= 0,
+      `Mobile MatchDetailPage horizontal overflow: ${matchMobileOverflow}px`
+    );
+    assert(
+      await mPage.locator('.match-mobile-share-btn').isVisible(),
+      'Mobile MatchDetailPage topbar Share button must be visible'
+    );
+    assert(
+      !(await mPage.locator('.match-page-hero-card .mc-share-btn').isVisible()),
+      'Mobile MatchDetailPage should avoid duplicate Share button inside hero card'
+    );
+    await maybeShot(mPage, '08-mobile-match-page-light.png');
+
     await mobileCtx.close();
 
     console.log('[PASS] Real Chrome Desktop & Mobile UI/Layout/Contrast/Persistence audit passed.');

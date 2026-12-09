@@ -81,7 +81,7 @@ describe('StandingsTable', () => {
     // En modo En vivo, Liverpool (32 + 3 = 35) supera a Arsenal (33)
     expect(screen.getByRole('button', { name: /En vivo/i })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('35')).toBeInTheDocument();
-    expect(screen.getByText('▲1')).toBeInTheDocument();
+    expect(screen.getByTitle(/Sube 1 puesto/i)).toHaveTextContent('1');
 
     // Clic en el chip de marcador en vivo abre MatchCenterModal con ese partido
     const liveChip = screen.getByRole('button', { name: /2-1/i });
@@ -92,7 +92,7 @@ describe('StandingsTable', () => {
     await user.click(screen.getByRole('button', { name: /Oficial/i }));
     expect(screen.getByRole('button', { name: /Oficial/i })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('32')).toBeInTheDocument();
-    expect(screen.queryByText('▲1')).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/Sube 1 puesto/i)).not.toBeInTheDocument();
   });
 
   it('does not double-count points when standingsIncludeLiveMatches is true', async () => {

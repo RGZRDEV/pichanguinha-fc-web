@@ -1,18 +1,19 @@
-import { type CSSProperties } from 'react';
+import { AlertCircle, CheckCircle2, CircleDot, Star, X } from 'lucide-react';
+import { type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast, type ToastVariant } from '../../context/ToastContext';
 
-function fallbackIcon(variant: ToastVariant): string {
+function fallbackIcon(variant: ToastVariant): ReactNode {
   switch (variant) {
     case 'goal':
-      return '⚽';
+      return <CircleDot size={17} strokeWidth={2.2} aria-hidden="true" />;
     case 'error':
-      return '!';
+      return <AlertCircle size={17} strokeWidth={2.2} aria-hidden="true" />;
     case 'success':
-      return '✓';
+      return <CheckCircle2 size={17} strokeWidth={2.2} aria-hidden="true" />;
     case 'info':
     default:
-      return '★';
+      return <Star size={17} strokeWidth={2.2} aria-hidden="true" />;
   }
 }
 
@@ -67,7 +68,7 @@ export function ToastViewport() {
               aria-label="Cerrar notificación"
               onClick={() => dismissToast(toast.id)}
             >
-              ×
+              <X size={14} strokeWidth={2.2} aria-hidden="true" />
             </button>
 
             {toast.durationMs > 0 && <span className="toast-progress" style={progressStyle} />}

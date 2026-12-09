@@ -12,6 +12,7 @@ const FavoritesPage = lazy(() => import('../pages/FavoritesPage'));
 const ProfilePage = lazy(() => import('../pages/ProfilePage'));
 const AdminUsersPage = lazy(() => import('../pages/AdminUsersPage'));
 const ChangelogPage = lazy(() => import('../pages/ChangelogPage'));
+const MatchDetailPage = lazy(() => import('../pages/MatchDetailPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
 function RouteSuspenseFallback() {
@@ -33,6 +34,8 @@ export function AppRoutes() {
         <Route path={ROUTES.HOME} element={<DashboardPage />} />
         <Route path={ROUTES.LIVE} element={<DashboardPage initialSection="LIVE" />} />
         <Route path={ROUTES.LEAGUE_PATTERN} element={<DashboardPage />} />
+        <Route path={ROUTES.MATCH_PATTERN} element={<MatchDetailPage />} />
+        <Route path={ROUTES.MATCH_SLUG_PATTERN} element={<MatchDetailPage />} />
         <Route path={ROUTES.CHANGELOG} element={<ChangelogPage />} />
 
         {/* Rutas de cuenta solo para visitantes no autenticados */}

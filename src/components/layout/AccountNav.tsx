@@ -1,3 +1,14 @@
+import {
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
+  Menu,
+  Shield,
+  Sparkles,
+  Star,
+  User,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -41,14 +52,23 @@ function GroupedMenuSections({
           {isAuthenticated && isUserPresent ? (
             <>
               <NavLink to={ROUTES.FAVORITES} className={itemClass}>
-                <span>★ Mis Favoritos</span>
+                <span className="ui-inline-btn">
+                  <Star size={14} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Mis Favoritos</span>
+                </span>
               </NavLink>
               <NavLink to={ROUTES.PROFILE} className={itemClass}>
-                <span>Mi Perfil y Seguridad</span>
+                <span className="ui-inline-btn">
+                  <User size={14} strokeWidth={2.1} aria-hidden="true" />
+                  <span>Mi Perfil y Seguridad</span>
+                </span>
               </NavLink>
               {isAdmin && (
                 <NavLink to={ROUTES.ADMIN_USERS} className={itemClass}>
-                  <span>Panel de Administración</span>
+                  <span className="ui-inline-btn">
+                    <Shield size={14} strokeWidth={2.1} aria-hidden="true" />
+                    <span>Panel de Administración</span>
+                  </span>
                 </NavLink>
               )}
             </>
@@ -76,7 +96,10 @@ function GroupedMenuSections({
         <span className="mobile-drawer-section-title">Plataforma</span>
         <div className="drawer-group-card">
           <NavLink to={ROUTES.CHANGELOG} className={itemClass}>
-            <span>Novedades y versiones</span>
+            <span className="ui-inline-btn">
+              <Sparkles size={14} strokeWidth={2.1} aria-hidden="true" />
+              <span>Novedades y versiones</span>
+            </span>
           </NavLink>
           <a
             href="https://api.pichanguinha.dev/swagger-ui.html"
@@ -84,7 +107,10 @@ function GroupedMenuSections({
             rel="noopener noreferrer"
             className={variant === 'desktop' ? 'account-menu-item' : 'mobile-drawer-link'}
           >
-            <span>API Docs (Swagger)</span>
+            <span className="ui-inline-btn">
+              <BookOpen size={14} strokeWidth={2.1} aria-hidden="true" />
+              <span>API Docs (Swagger)</span>
+            </span>
           </a>
         </div>
       </div>
@@ -192,9 +218,10 @@ export function AccountNav() {
         <div ref={desktopWrapRef} className="account-nav account-nav-desktop account-dropdown-wrap">
           <NavLink
             to={ROUTES.FAVORITES}
-            className={({ isActive }) => `account-link account-quick-fav ${isActive ? 'active' : ''}`}
+            className={({ isActive }) => `account-link account-quick-fav ui-inline-btn ${isActive ? 'active' : ''}`}
           >
-            ★ Favoritos
+            <Star size={14} strokeWidth={2.2} aria-hidden="true" />
+            <span>Favoritos</span>
           </NavLink>
 
           <button
@@ -209,7 +236,11 @@ export function AccountNav() {
             <span className="account-user-name">{user.displayName || user.username}</span>
             <span className={`role-pill ${isAdmin ? 'is-admin' : ''}`}>{user.role}</span>
             <span className="account-trigger-chevron" aria-hidden="true">
-              {desktopMenuOpen ? '▴' : '▾'}
+              {desktopMenuOpen ? (
+                <ChevronUp size={13} strokeWidth={2.3} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={13} strokeWidth={2.3} aria-hidden="true" />
+              )}
             </span>
           </button>
 
@@ -266,7 +297,7 @@ export function AccountNav() {
         {isAuthenticated && user ? (
           <span className="drawer-avatar-initials">{initials}</span>
         ) : (
-          <span aria-hidden="true">☰</span>
+          <Menu size={18} strokeWidth={2.1} aria-hidden="true" />
         )}
       </button>
 
@@ -314,7 +345,7 @@ export function AccountNav() {
                   aria-label="Cerrar menú"
                   onClick={() => setDrawerOpen(false)}
                 >
-                  ×
+                  <X size={18} strokeWidth={2.2} aria-hidden="true" />
                 </button>
               </div>
 
