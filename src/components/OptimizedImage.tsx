@@ -71,6 +71,7 @@ export function OptimizedImage({
         height={size}
         className={`${imgClassName} crest-img ${loaded ? 'is-loaded' : ''}`}
         loading={eager ? 'eager' : 'lazy'}
+        fetchPriority={eager ? 'high' : 'low'}
         decoding="async"
         onLoad={() => setLoaded(true)}
         onError={handleError}

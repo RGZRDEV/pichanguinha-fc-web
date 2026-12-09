@@ -55,6 +55,34 @@ export const CATEGORY_META: Record<ChangeCategory, { label: string }> = {
  */
 export const RELEASES: ReleaseEntry[] = [
   {
+    id: 'web-0.13.1',
+    component: 'web',
+    version: '0.13.1',
+    date: '2026-12-09',
+    title: 'Optimización PageSpeed Insights: CLS ~0, Fuentes Auto-hospedadas, SEO 100 y Cero Errores 401',
+    summary:
+      'Eliminación de saltos de diseño (CLS) al cargar el tablero, fuentes Inter y JetBrains Mono servidas desde el propio dominio, skeletons compuestos por GPU, silencio de 401 en visitantes anónimos y mejoras SEO/Seguridad.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'fixed',
+        text: 'Eliminado el desplazamiento CLS en escritorio y móviles reservando skeletons de filtros y pestañas antes de recibir los partidos y ampliando la altura inicial del esqueleto para mantener el pie de página estable bajo el pliegue.',
+      },
+      {
+        category: 'changed',
+        text: 'Reemplazada la animación CSS de skeleton-shimmer a opacidad compuesta por GPU (eliminando >100 advertencias de animaciones no compuestas) e integradas fuentes locales con @fontsource/inter y @fontsource/jetbrains-mono sin bloqueo de renderizado.',
+      },
+      {
+        category: 'changed',
+        text: 'Añadida bandera de sesión local (sessionHint) en AuthContext para evitar llamadas /auth/refresh (401) en visitantes anónimos, junto con fetchPriority en escudos visibles y separación de chunks vendor-react / vendor-icons.',
+      },
+      {
+        category: 'added',
+        text: 'Agregados meta description, theme-color, favicon.svg, robots.txt, llms.txt, cabecera Cross-Origin-Opener-Policy, HSTS preload y caché inmutable para assets en vercel.json.',
+      },
+    ],
+  },
+  {
     id: 'web-0.13.0',
     component: 'web',
     version: '0.13.0',
@@ -62,7 +90,6 @@ export const RELEASES: ReleaseEntry[] = [
     title: 'URL Compartible por Partido, Resumen YouTube Prioritario e Iconografía Lucide',
     summary:
       'Cada partido cuenta ahora con su propia página dedicada y compartible (/partido/:id/:slug), priorización automática de resúmenes en YouTube activos y renovación integral de iconos vectoriales.',
-    isLatestForComponent: true,
     changes: [
       {
         category: 'added',

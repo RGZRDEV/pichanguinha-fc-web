@@ -137,6 +137,67 @@ async function run() {
   });
 
   try {
+    // 0. Anonymous First-Visit Performance Audit (CLS < 0.1 & zero 401/console errors on Desktop + Mobile)
+    for (const perfCase of [
+      { label: 'Desktop 1350x940', viewport: { width: 1350, height: 940 } },
+      { label: 'Mobile 390x844', viewport: { width: 390, height: 844 } },
+    ]) {
+      const perfCtx = await browser.newContext({ viewport: perfCase.viewport });
+      await perfCtx.addInitScript(() => {
+        window.__clsEntries = [];
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if (!entry.hadRecentInput) {
+              window.__clsEntries.push({
+                value: entry.value,
+                sources: (entry.sources || []).map((s) =>
+                  s.node ? `${s.node.tagName}.${s.node.className}` : 'null'
+                ),
+              });
+            }
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+
+      const perfPage = await perfCtx.newPage();
+      const consoleErrors = [];
+      const refresh401Responses = [];
+      perfPage.on('console', (msg) => {
+        if (msg.type() === 'error') {
+          consoleErrors.push(msg.text());
+        }
+      });
+      perfPage.on('response', (res) => {
+        if (res.status() === 401 && res.url().includes('/auth/refresh')) {
+          refresh401Responses.push(res.url());
+        }
+      });
+
+      await perfPage.goto(BASE_URL, { waitUntil: 'networkidle' });
+      await perfPage.waitForSelector('.match-card', { timeout: 10000 }).catch(() => {});
+      await pageWaitSafe(perfPage, 600);
+
+      const clsEntries = await perfPage.evaluate(() => window.__clsEntries || []);
+      const totalCls = clsEntries.reduce((acc, item) => acc + (item.value || 0), 0);
+      console.log(
+        `[PERF] ${perfCase.label} anonymous CLS = ${totalCls.toFixed(4)}, consoleErrors = ${consoleErrors.length}, refresh401 = ${refresh401Responses.length}`
+      );
+      assert(
+        totalCls < 0.1,
+        `${perfCase.label} CLS too high (${totalCls.toFixed(4)} >= 0.1): ${JSON.stringify(clsEntries)}`
+      );
+      assert(
+        refresh401Responses.length === 0,
+        `${perfCase.label} anonymous load triggered 401 /auth/refresh`
+      );
+      assert(
+        consoleErrors.length === 0,
+        `${perfCase.label} console errors on anonymous load: ${JSON.stringify(consoleErrors)}`
+      );
+
+      await perfCtx.close();
+    }
+
     // 1. Desktop Audit (1440x900)
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
