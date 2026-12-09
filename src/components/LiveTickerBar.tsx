@@ -1,5 +1,7 @@
 import { type FormEvent, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { StreamState } from '../hooks/useLiveStream';
+import { ROUTES } from '../routes/paths';
 import { footballApi } from '../services/api';
 import type { HealthStatus } from '../types/football';
 import { AccountNav } from './layout/AccountNav';
@@ -113,6 +115,10 @@ export function LiveTickerBar({ streamState, lastEventAt, health }: LiveTickerBa
             )}
           </div>
         )}
+
+        <Link to={ROUTES.CHANGELOG} className="topbar-changelog-link">
+          Novedades
+        </Link>
 
         <AccountNav />
       </div>

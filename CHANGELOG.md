@@ -2,6 +2,15 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.10.0] - 2026-12-08
+
+### Added
+- **Historial público de versiones y novedades (`/novedades`, `feat/changelog-page`):**
+  - **`src/pages/ChangelogPage.tsx` & `src/data/releases.ts`:** nueva ruta pública accesible para todos los visitantes con tarjetas de estado/versión en vivo de los 3 repositorios (`Web`, `Core API` y `Auth API`), timeline cronológico completo, filtros por servicio y tipo de cambio (`Nuevo`, `Mejora`, `Corrección`, `Docs`) y buscador instantáneo.
+  - **`src/services/authApi.ts` & `src/types/auth.ts`:** agregado `getAuthHealth()` no intrusivo para consultar la versión y algoritmo en ejecución de `pichanguinha-auth`.
+  - **`LeagueSidebar.tsx`, `LiveTickerBar.tsx` & `AppPageLayout.tsx`:** accesos directos visibles hacia `/novedades`.
+  - **Cobertura (`36/36` tests en verde):** nuevo test `src/pages/ChangelogPage.test.tsx` + cobertura en `src/routes/AppRoutes.test.tsx`.
+
 ## [0.9.3] - 2026-12-08
 
 ### Documentation
