@@ -2,6 +2,13 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.11.1] - 2026-12-09
+
+### Fixed
+- **Drawer móvil por encima del contenido ([`AccountNav.tsx`](./src/components/layout/AccountNav.tsx)):** renderizado mediante `createPortal(..., document.body)` con `z-index: 2000`, `max-height: 100dvh` y bloqueo de scroll del `body` mientras está abierto para evitar recortes bajo headers `sticky` con `backdrop-filter`.
+- **Cabecera de barra lateral izquierda en escritorio ([`App.css`](./src/App.css)):** corregida la especificidad de `.conn-badge.mobile-conn-badge` para mantener oculto el badge móvil en escritorio y alinear `.sidebar-brand` / `.sidebar-collapse-btn` sin compresión ni recortes.
+- **Contraste y legibilidad en Modo Día (*Soft Slate*) ([`App.css`](./src/App.css)):** overrides completos bajo `:root[data-theme="light"]` para encabezados de tabla, puntos (`.pts-cell`), diferencia de goles (`.gd-pos`, `.gd-neg`), zonas de clasificación (`.pos-dot.zone-*`), rachas (`.form-w` / `.form-d` / `.form-l`), chips en vivo, tarjetas de partido (`.team-row.is-winner`, `.score-digit.is-winner`), badges de estado/conexión, tarjetas KPI y píldoras/tabs del Match Center.
+
 ## [0.11.0] - 2026-12-09
 
 ### Added
