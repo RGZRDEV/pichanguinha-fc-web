@@ -1799,7 +1799,7 @@ a:focus-visible {
   .sidebar {
     position: sticky;
     top: 0;
-    z-index: 40;
+    z-index: 60;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -1827,6 +1827,7 @@ a:focus-visible {
     padding: 0;
   }
 
+  .sidebar.is-collapsed .brand-identity,
   .sidebar.is-collapsed .sidebar-brand-text,
   .sidebar.is-collapsed .league-meta {
     display: flex;
@@ -1928,6 +1929,7 @@ a:focus-visible {
   }
 
   .topbar {
+    z-index: 10;
     padding: 8px 14px;
     gap: 10px;
     width: 100%;

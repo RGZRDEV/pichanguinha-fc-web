@@ -356,6 +356,56 @@ async function run() {
 
     await maybeShot(mPage, '04-mobile-light-dashboard.png');
 
+    // Verify mobile sticky .sidebar stays above scrolling .topbar (including profile trigger)
+    const layerCheck = await mPage.evaluate(() => {
+      const sidebar = document.querySelector('.sidebar');
+      const topbar = document.querySelector('.topbar');
+      if (!sidebar || !topbar) return { missing: true };
+
+      const sidebarZ = Number(getComputedStyle(sidebar).zIndex || 0);
+      const topbarZ = Number(getComputedStyle(topbar).zIndex || 0);
+
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const targetScroll = Math.min(48, maxScroll);
+      window.scrollTo(0, targetScroll);
+
+      const sidebarRect = sidebar.getBoundingClientRect();
+      const topbarRect = topbar.getBoundingClientRect();
+      const hitX = Math.floor(sidebarRect.right - 36);
+      const hitY = Math.floor(sidebarRect.bottom - 14);
+      const hitEl = document.elementFromPoint(hitX, hitY);
+
+      return {
+        missing: false,
+        sidebarZ,
+        topbarZ,
+        scrollY: window.scrollY,
+        maxScroll,
+        sidebarBottom: Math.round(sidebarRect.bottom),
+        topbarTop: Math.round(topbarRect.top),
+        hitInsideSidebar: Boolean(hitEl?.closest('.sidebar')),
+        hitInsideTopbar: Boolean(hitEl?.closest('.topbar')),
+      };
+    });
+
+    assert(!layerCheck.missing, 'Mobile .sidebar or .topbar missing during scroll layer check');
+    assert(
+      layerCheck.sidebarZ > layerCheck.topbarZ,
+      `Mobile sticky .sidebar z-index (${layerCheck.sidebarZ}) must exceed .topbar (${layerCheck.topbarZ})`
+    );
+    assert(
+      layerCheck.maxScroll >= 30 && layerCheck.topbarTop < layerCheck.sidebarBottom,
+      `Expected mobile scroll overlap test room, got ${JSON.stringify(layerCheck)}`
+    );
+    assert(
+      layerCheck.hitInsideSidebar && !layerCheck.hitInsideTopbar,
+      `Scrolling .topbar painted above sticky .sidebar on mobile: ${JSON.stringify(layerCheck)}`
+    );
+
+    await maybeShot(mPage, '06-mobile-scrolled-header.png');
+    await mPage.evaluate(() => window.scrollTo(0, 0));
+    await pageWaitSafe(mPage, 150);
+
     await mPage.locator('.mobile-drawer-trigger').click();
     const drawer = mPage.locator('#mobile-account-drawer');
     assert(await drawer.isVisible(), 'Mobile drawer should open');
