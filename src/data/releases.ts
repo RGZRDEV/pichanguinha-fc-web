@@ -55,6 +55,38 @@ export const CATEGORY_META: Record<ChangeCategory, { label: string }> = {
  */
 export const RELEASES: ReleaseEntry[] = [
   {
+    id: 'web-0.11.0',
+    component: 'web',
+    version: '0.11.0',
+    date: '2026-12-09',
+    title: 'Modo Día Soft Slate, Drawer Móvil, Toasts de Alta Visibilidad y Responsividad Total',
+    summary:
+      'Rediseño integral de usabilidad y arquitectura de información: tema Día/Nocturno, menú lateral contraíble, notificaciones Toast con escudo en goles favoritos, tarjetas móviles y nuevo pie de página.',
+    isLatestForComponent: true,
+    changes: [
+      {
+        category: 'added',
+        text: 'Modo Día ("Soft Slate") y Modo Nocturno con paleta de alto contraste y persistencia automática.',
+      },
+      {
+        category: 'added',
+        text: 'Notificaciones Toast flotantes con acento Dorado/Ámbar + escudo del club para goles de equipos favoritos y Cian para acciones de cuenta.',
+      },
+      {
+        category: 'added',
+        text: 'Menú izquierdo de ligas contraíble en escritorio (270px ↔ 76px) y Drawer móvil desplegable de derecha a izquierda para cuenta, plataforma y tema.',
+      },
+      {
+        category: 'added',
+        text: 'Nuevo Pie de Página (AppFooter) con enlaces a los 3 repositorios GitHub, Novedades, API Docs y botón ↑ Subir, despejando la barra superior.',
+      },
+      {
+        category: 'fixed',
+        text: 'Corregido el tamaño del botón "Ir a iniciar sesión" en recuperación de contraseña, tarjetas full-responsive en Sesiones Activas y Administración de Usuarios, y unificación visual de /novedades.',
+      },
+    ],
+  },
+  {
     id: 'web-0.10.0',
     component: 'web',
     version: '0.10.0',
@@ -62,7 +94,6 @@ export const RELEASES: ReleaseEntry[] = [
     title: 'Apartado público de Historial de Versiones y Novedades (/novedades)',
     summary:
       'Nueva vista interactiva accesible para cualquier visitante donde consultar el progreso histórico de Web, Core API y Auth API junto al estado real en vivo.',
-    isLatestForComponent: true,
     changes: [
       {
         category: 'added',

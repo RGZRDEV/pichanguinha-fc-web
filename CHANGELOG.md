@@ -2,6 +2,24 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.11.0] - 2026-12-09
+
+### Added
+- **Modo Día ("Soft Slate") y Modo Nocturno (`ThemeContext` + `ThemeToggle`):**
+  - Paleta diurna suave (`#e9eff6` / `#f8fafc` / `#059669`) de alta legibilidad WCAG con inicialización sincrónica compatible con CSP en `src/main.tsx` y persistencia en `localStorage`.
+- **Notificaciones Toast de alta visibilidad (`ToastContext` + `ToastViewport`):**
+  - Alertas Dorado/Ámbar con escudo oficial del club para goles en vivo de equipos favoritos `★` y acento Cian para confirmaciones (favoritos, perfil, contraseña, sesiones).
+- **Reorganización de Interfaz (`AppFooter`, Sidebar contraíble y Drawer móvil derecha→izquierda):**
+  - [`AppFooter.tsx`](./src/components/layout/AppFooter.tsx): pie de página global responsivo con enlaces a los 3 repositorios GitHub, `Novedades`, `API Docs (Swagger)`, botón `↑ Subir` y pastilla de versiones, despejando la barra superior (`LiveTickerBar` / `AppPageLayout`).
+  - [`LeagueSidebar.tsx`](./src/components/LeagueSidebar.tsx): menú izquierdo contraíble (`270px ↔ 76px`) en escritorio con rail de escudos y persistencia en `localStorage`.
+  - [`AccountNav.tsx`](./src/components/layout/AccountNav.tsx): en móvil (`<= 640px`), reemplaza la tira horizontal por un botón avatar/menú a la derecha que despliega un Drawer de **derecha a izquierda** con Cuenta, Plataforma, Tema y Cerrar sesión.
+  - Accesibilidad mejorada: enlace `.skip-link`, `focus-visible` en enlaces y botones táctiles `>= 44px` en móvil.
+
+### Fixed
+- Corregido el bug de tamaño del botón `Ir a iniciar sesión` en [`ResetPasswordPage.tsx`](./src/pages/ResetPasswordPage.tsx) (protegiendo `.auth-links-row a:not(.account-btn):not(.auth-submit-btn)`).
+- [`ProfilePage.tsx`](./src/pages/ProfilePage.tsx) & [`AdminUsersPage.tsx`](./src/pages/AdminUsersPage.tsx): sesiones activas con `overflow-wrap: anywhere` para IPv6 y conversión automática de la tabla de usuarios en tarjetas responsivas en móvil (`<= 768px`, cero cortes horizontales).
+- [`ChangelogPage.tsx`](./src/pages/ChangelogPage.tsx): unificación visual con los tokens reales (`.info-panel`, `var(--text)`, `var(--text-muted)`) y entrada actualizada `v0.11.0`.
+
 ## [0.10.0] - 2026-12-08
 
 ### Added

@@ -63,8 +63,8 @@ export function ResetPasswordPage() {
         {completed ? (
           <div className="auth-success" role="status">
             <p>Tu contraseña ha sido actualizada. Ya puedes iniciar sesión con tu nueva clave.</p>
-            <div className="auth-links-row">
-              <Link to={ROUTES.LOGIN} className="account-btn primary">
+            <div className="auth-cta-row">
+              <Link to={ROUTES.LOGIN} className="auth-submit-btn auth-submit-link">
                 Ir a iniciar sesión
               </Link>
             </div>

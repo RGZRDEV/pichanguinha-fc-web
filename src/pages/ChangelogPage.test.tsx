@@ -99,7 +99,7 @@ describe('ChangelogPage (/novedades)', () => {
     await user.click(screen.getAllByRole('button', { name: 'Restablecer filtros' })[0]);
     expect(
       screen.getByText(
-        'Apartado público de Historial de Versiones y Novedades (/novedades)'
+        'Modo Día Soft Slate, Drawer Móvil, Toasts de Alta Visibilidad y Responsividad Total'
       )
     ).toBeInTheDocument();
   });

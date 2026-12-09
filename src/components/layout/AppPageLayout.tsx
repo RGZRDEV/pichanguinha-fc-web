@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ROUTES } from '../../routes/paths';
 import { AccountNav } from './AccountNav';
+import { AppFooter } from './AppFooter';
+import { ThemeToggle } from './ThemeToggle';
 
 interface AppPageLayoutProps {
   title: string;
@@ -18,6 +20,10 @@ export function AppPageLayout({
 }: AppPageLayoutProps) {
   return (
     <div className="page-shell">
+      <a href="#main-content" className="skip-link">
+        Saltar al contenido
+      </a>
+
       <header className="page-topbar">
         <div className="page-topbar-left">
           <Link to={ROUTES.HOME} className="brand-identity brand-link">
@@ -31,25 +37,23 @@ export function AppPageLayout({
           <Link to={ROUTES.HOME} className="back-dashboard-link">
             ← Marcadores en vivo
           </Link>
-
-          <NavLink
-            to={ROUTES.CHANGELOG}
-            className={({ isActive }) => `back-dashboard-link ${isActive ? 'is-active' : ''}`}
-          >
-            Novedades
-          </NavLink>
         </div>
 
-        <AccountNav />
+        <div className="page-topbar-right">
+          <ThemeToggle />
+          <AccountNav />
+        </div>
       </header>
 
-      <main className={`page-main ${narrow ? 'is-narrow' : ''}`}>
+      <main id="main-content" className={`page-main ${narrow ? 'is-narrow' : ''}`}>
         <div className="page-header">
           <h1>{title}</h1>
           {subtitle && <p>{subtitle}</p>}
         </div>
         {children}
       </main>
+
+      <AppFooter />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 # ⚽ Pichanguinha FC Web — Guía Principal y Onboarding del Ecosistema
 
 > **¿Qué es Pichanguinha FC?**
-> Una plataforma web moderna de marcadores de fútbol en tiempo real, Match Center completo, tablas de posiciones con reconciliación al instante, seguimiento de equipos favoritos y gestión segura de cuentas (`Argon2id` + `JWT RS256` + `2FA TOTP`). Este repositorio (**`pichanguinha-fc-web`**) es la interfaz en **React 19 + TypeScript** que conecta todo el ecosistema.
+> Una plataforma web moderna de marcadores de fútbol en tiempo real, Match Center completo, tablas de posiciones con reconciliación al instante, seguimiento de equipos favoritos, Modo Día ("Soft Slate") / Nocturno, notificaciones Toast en vivo y gestión segura de cuentas (`Argon2id` + `JWT RS256` + `2FA TOTP`). Este repositorio (**`pichanguinha-fc-web`**) es la interfaz en **React 19 + TypeScript** que conecta todo el ecosistema.
 
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript)](https://www.typescriptlang.org/)
