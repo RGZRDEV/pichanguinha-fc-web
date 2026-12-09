@@ -6026,6 +6026,22 @@ a:focus-visible {
   color: #047857;
 }
 
+:root[data-theme="light"] .live-pill {
+  background: #dcfce7;
+  color: #065f46;
+  border: 1px solid rgba(5, 150, 105, 0.35);
+}
+
+:root[data-theme="light"] .league-item.active {
+  background: #ecfdf5;
+  border-color: rgba(5, 150, 105, 0.45);
+}
+
+:root[data-theme="light"] .league-icon.live-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+
 :root[data-theme="light"] .favorites-search-bar input {
   background: #ffffff;
   border-color: rgba(15, 23, 42, 0.18);

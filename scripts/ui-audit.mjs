@@ -179,11 +179,9 @@ async function run() {
       assert(desktopTrigVisible, 'Desktop profile dropdown trigger should be visible');
     }
 
-    // Check EN VIVO AHORA mini-card contrast if rendered
-    const miniCardCheck = await page.evaluate(() => {
-      const scoreEl = document.querySelector('.live-mini-score');
-      if (!scoreEl) return null;
-      const fn = (src => {
+    // Check .live-pill and EN VIVO AHORA (.live-mini-score) contrast in light mode
+    const contrastChecks = await page.evaluate(() => {
+      const checkEl = (src) => {
         const parseColor = (str) => {
           const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
           return m ? { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] !== undefined ? Number(m[4]) : 1 } : null;
@@ -202,13 +200,24 @@ async function run() {
         const fg = parseColor(getComputedStyle(src).color);
         const l1 = lum(fg), l2 = lum(bg);
         return { ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), bgLum: l2 };
-      })(scoreEl);
-      return fn;
+      };
+      const scoreEl = document.querySelector('.live-mini-score');
+      const livePillEl = document.querySelector('.live-pill');
+      return {
+        miniScore: scoreEl ? checkEl(scoreEl) : null,
+        livePill: livePillEl ? checkEl(livePillEl) : null,
+      };
     });
-    if (miniCardCheck) {
+    if (contrastChecks.livePill) {
       assert(
-        miniCardCheck.ratio >= 4.5,
-        `Live mini-card score contrast too low in light mode: ${miniCardCheck.ratio.toFixed(2)}`
+        contrastChecks.livePill.ratio >= 4.5,
+        `League .live-pill contrast too low in light mode: ${contrastChecks.livePill.ratio.toFixed(2)}`
+      );
+    }
+    if (contrastChecks.miniScore) {
+      assert(
+        contrastChecks.miniScore.ratio >= 4.5,
+        `Live mini-card score contrast too low in light mode: ${contrastChecks.miniScore.ratio.toFixed(2)}`
       );
     }
 
