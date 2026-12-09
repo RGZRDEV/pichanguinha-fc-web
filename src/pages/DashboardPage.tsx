@@ -5,9 +5,12 @@ import { LeagueSidebar } from '../components/LeagueSidebar';
 import { LeagueStatsPanel } from '../components/LeagueStatsPanel';
 import { LiveNowStrip } from '../components/LiveNowStrip';
 import { LiveTickerBar } from '../components/LiveTickerBar';
+import { AppFooter } from '../components/layout/AppFooter';
 import { MatchCard } from '../components/MatchCard';
 import { MatchCenterModal } from '../components/MatchCenterModal';
 import { StandingsTable } from '../components/StandingsTable';
+import { useOptionalAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useLiveStream } from '../hooks/useLiveStream';
 import { useNowTick } from '../hooks/useNowTick';
 import { ROUTES } from '../routes/paths';
@@ -187,9 +190,23 @@ function getErrorMessage(reason: unknown): string {
   return 'Error desconocido al consultar la API';
 }
 
+const SIDEBAR_COLLAPSED_KEY = 'pichanguinha.sidebarCollapsed';
+
+function readInitialSidebarCollapsed(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function DashboardPage({ initialSection }: DashboardPageProps) {
   const { code: routeLeagueCode } = useParams<{ code?: string }>();
   const navigate = useNavigate();
+  const auth = useOptionalAuth();
+  const { pushToast } = useToast();
+  const favoriteTeamIds = auth?.favoriteTeamIds;
 
   const urlCode =
     initialSection === 'LIVE'
@@ -197,6 +214,8 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
       : routeLeagueCode
       ? routeLeagueCode.trim().toUpperCase()
       : null;
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
 
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [competitions, setCompetitions] = useState<Competition[]>([]);
@@ -291,6 +310,18 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
     }
   }, []);
 
+  const handleToggleSidebarCollapse = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
+      } catch {
+        // Ignora restricciones de localStorage
+      }
+      return next;
+    });
+  }, []);
+
   const flashMatch = useCallback((matchId: number) => {
     const existing = flashTimersRef.current.get(matchId);
     if (existing != null) {
@@ -347,10 +378,34 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
             setLiveGoalAnnouncement('');
             goalAnnounceTimerRef.current = null;
           }, 6000);
+
+          const homeScored = (updated.homeScore ?? 0) > (prevScore.home ?? 0);
+          const awayScored = (updated.awayScore ?? 0) > (prevScore.away ?? 0);
+          const scoringTeam = homeScored
+            ? updated.homeTeam
+            : awayScored
+            ? updated.awayTeam
+            : null;
+          const involvesFavorite =
+            favoriteTeamIds != null &&
+            (favoriteTeamIds.has(updated.homeTeam.id) || favoriteTeamIds.has(updated.awayTeam.id));
+
+          if (scoringTeam && involvesFavorite) {
+            const scorerName = scoringTeam.shortName || scoringTeam.name;
+            pushToast({
+              variant: 'goal',
+              badge: `★ GOL FAVORITO${updated.minute != null ? ` · ${updated.minute}'` : ''}`,
+              title: `¡Gol de ${scorerName}!`,
+              subtitle: `${homeLabel} ${updated.homeScore} - ${updated.awayScore} ${awayLabel} · ${updated.competitionName}`,
+              crestUrl: scoringTeam.crestUrl,
+              actionLabel: 'Ver Favoritos →',
+              actionTo: ROUTES.FAVORITES,
+            });
+          }
         }
       }
     },
-    [flashMatch]
+    [favoriteTeamIds, flashMatch, pushToast]
   );
 
   const handleStandingsUpdate = useCallback((compCode: string, table: Standing[]) => {
@@ -893,7 +948,11 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
   ];
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? 'is-sidebar-collapsed' : ''}`}>
+      <a href="#main-content" className="skip-link">
+        Saltar al contenido
+      </a>
+
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {liveGoalAnnouncement}
       </div>
@@ -904,15 +963,16 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
         liveCountByComp={liveCountByComp}
         totalLiveCount={totalLiveCount}
         streamState={streamState}
-        apiVersion={health?.version ?? null}
+        collapsed={sidebarCollapsed}
         loading={loading}
         onSelect={handleSelectCompetition}
+        onToggleCollapse={handleToggleSidebarCollapse}
       />
 
       <div className="main-area">
         <LiveTickerBar streamState={streamState} lastEventAt={lastEventAt} health={health} />
 
-        <main className="content">
+        <main id="main-content" className="content">
           {error && (
             <div className="error-banner" role="alert">
               <span className="error-banner-text">{error}</span>
@@ -1117,6 +1177,8 @@ export function DashboardPage({ initialSection }: DashboardPageProps) {
             </div>
           )}
         </main>
+
+        <AppFooter apiVersion={health?.version ?? null} />
       </div>
 
       {activeCenterMatch && (

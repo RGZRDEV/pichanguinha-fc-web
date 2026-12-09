@@ -12,9 +12,10 @@ interface LeagueSidebarProps {
   liveCountByComp: Record<string, number>;
   totalLiveCount: number;
   streamState: StreamState;
-  apiVersion?: string | null;
+  collapsed?: boolean;
   loading?: boolean;
   onSelect: (code: string) => void;
+  onToggleCollapse?: () => void;
 }
 
 export function LeagueSidebar({
@@ -23,9 +24,10 @@ export function LeagueSidebar({
   liveCountByComp,
   totalLiveCount,
   streamState,
-  apiVersion,
+  collapsed = false,
   loading = false,
   onSelect,
+  onToggleCollapse,
 }: LeagueSidebarProps) {
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -50,15 +52,32 @@ export function LeagueSidebar({
       : 'Reconectando';
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${collapsed ? 'is-collapsed' : ''}`}>
       <div className="sidebar-brand">
-        <Link to={ROUTES.HOME} className="brand-identity brand-link">
+        <Link
+          to={ROUTES.HOME}
+          className="brand-identity brand-link"
+          title="Pichanguinha FC — Live Match Center"
+        >
           <span className="brand-dot" />
-          <div>
+          <div className="sidebar-brand-text">
             <h1>Pichanguinha FC</h1>
             <p className="brand-subtitle">Live Match Center</p>
           </div>
         </Link>
+
+        {onToggleCollapse && (
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expandir menú de ligas' : 'Contraer menú de ligas'}
+            title={collapsed ? 'Expandir menú de ligas' : 'Contraer menú de ligas'}
+            onClick={onToggleCollapse}
+          >
+            <span aria-hidden="true">{collapsed ? '»' : '«'}</span>
+          </button>
+        )}
 
         <span
           className={`conn-badge mobile-conn-badge ${streamState}`}
@@ -77,6 +96,7 @@ export function LeagueSidebar({
           type="button"
           className={`league-item ${selectedCode === 'LIVE' ? 'active' : ''}`}
           aria-current={selectedCode === 'LIVE' ? 'page' : undefined}
+          title={totalLiveCount > 0 ? `En Vivo (${totalLiveCount})` : 'En Vivo — Todas las ligas'}
           onClick={() => onSelect('LIVE')}
         >
           <span className="league-icon live-icon" aria-hidden="true">
@@ -105,6 +125,7 @@ export function LeagueSidebar({
                 type="button"
                 className={`league-item ${selectedCode === comp.code ? 'active' : ''}`}
                 aria-current={selectedCode === comp.code ? 'page' : undefined}
+                title={liveCount > 0 ? `${comp.name} (${liveCount} en vivo)` : comp.name}
                 onClick={() => onSelect(comp.code)}
               >
                 <OptimizedImage
@@ -127,20 +148,6 @@ export function LeagueSidebar({
           })
         )}
       </nav>
-
-      <Link
-        to={ROUTES.CHANGELOG}
-        className="sidebar-version sidebar-version-link"
-        title={
-          apiVersion
-            ? `Web v${__APP_VERSION__} · API v${apiVersion} — Ver historial de novedades`
-            : `Web v${__APP_VERSION__} — Ver historial de novedades`
-        }
-      >
-        <span>v{__APP_VERSION__}</span>
-        {apiVersion && <span className="sidebar-version-api">API v{apiVersion}</span>}
-        <span className="sidebar-version-cta">Novedades →</span>
-      </Link>
     </aside>
   );
 }

@@ -176,7 +176,7 @@ export function AdminUsersPage() {
                     const isBusy = busyUserId === row.id;
                     return (
                       <tr key={row.id}>
-                        <td>
+                        <td className="admin-td-user" data-label="Usuario">
                           <div className="admin-user-cell">
                             <strong>{row.displayName}</strong>
                             <small>
@@ -184,20 +184,22 @@ export function AdminUsersPage() {
                             </small>
                           </div>
                         </td>
-                        <td>
+                        <td className="admin-td-role" data-label="Rol">
                           <span className={`role-pill ${row.role === 'ADMIN' ? 'is-admin' : ''}`}>
                             {row.role}
                           </span>
                         </td>
-                        <td>
+                        <td className="admin-td-status" data-label="Estado">
                           <span
                             className={`status-pill ${row.enabled ? 'is-active' : 'is-disabled'}`}
                           >
                             {row.enabled ? 'Activo' : 'Suspendido'}
                           </span>
                         </td>
-                        <td className="admin-date-cell">{formatShortDate(row.lastLoginAt)}</td>
-                        <td>
+                        <td className="admin-td-date admin-date-cell" data-label="Último acceso">
+                          {formatShortDate(row.lastLoginAt)}
+                        </td>
+                        <td className="admin-td-actions" data-label="Acciones">
                           <div className="admin-actions-cell">
                             <button
                               type="button"

@@ -4,17 +4,19 @@
 
 ## Estado Actual
 
-- **Última actualización:** 2026-12-08 (desde macOS)
+- **Última actualización:** 2026-12-09 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.10.0`**
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`, `feat/favorites-integration`, `feat/recovery-and-2fa-ui`, `chore/custom-domain-csp`, `docs/environments-and-readme`, `docs/didactic-onboarding`, `feat/changelog-page`
+  - Última release estable en `main`: **`v0.11.0`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`, `feat/favorites-integration`, `feat/recovery-and-2fa-ui`, `chore/custom-domain-csp`, `docs/environments-and-readme`, `docs/didactic-onboarding`, `feat/changelog-page`, `feat/ui-reorg-theme-toasts`
 - **Entornos en vivo:**
   - Producción (`main`): `https://www.pichanguinha.dev` (`pichanguinha.dev` → `308`) conectado a `https://api.pichanguinha.dev` y `https://auth.pichanguinha.dev`
-- **Último hito:** Release **`v0.10.0`** añadiendo el apartado público **`/novedades`** (`ChangelogPage`) con estado en vivo de Web/API/Auth, timeline de releases de los 3 repositorios y filtros (`npm run lint`, `36/36` tests y `npm run build` ✅).
+- **Último hito:** Release **`v0.11.0`** implementando Modo Día Soft Slate / Nocturno, Sidebar contraíble (`270px ↔ 76px`), Drawer móvil derecha→izquierda, Toasts de alta visibilidad (Dorado + escudo en goles favoritos / Cian en acciones), `AppFooter` con los 3 repositorios GitHub y correcciones responsive en recuperación de contraseña, sesiones activas, panel admin y `/novedades`.
 
 ## Completado Recientemente
 
+- **`v0.11.0` — Modo Día Soft Slate, Drawer móvil derecha→izquierda, Toasts, Footer y responsividad total (`feat/ui-reorg-theme-toasts`):**
+  - `ThemeContext`, `ThemeToggle`, `ToastContext`, `ToastViewport`, `AppFooter`, `LeagueSidebar` contraíble, `AccountNav` con Drawer móvil, fix de `ResetPasswordPage`, tarjetas móviles en `ProfilePage` (sesiones) y `AdminUsersPage`, y unificación visual de `ChangelogPage`.
 - **`v0.10.0` — Apartado público de Novedades e Historial de Versiones (`feat/changelog-page`):**
   - `src/pages/ChangelogPage.tsx`, `src/data/releases.ts`, `getAuthHealth` y accesos desde sidebar/topbar/layout + tests en `ChangelogPage.test.tsx` y `AppRoutes.test.tsx`.
 - **`v0.9.3` — Guía principal y onboarding multi-dispositivo (`docs/didactic-onboarding`):**
