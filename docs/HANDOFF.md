@@ -7,12 +7,16 @@
 - **Última actualización:** 2026-12-08 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.9.1`**
-  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`, `feat/favorites-integration`, `feat/recovery-and-2fa-ui`, `chore/custom-domain-csp`
-- **Último hito:** Release **`v0.9.1`** habilitando `https://*.pichanguinha.dev` en la política CSP (`connect-src`) de `vercel.json` para conectar Vercel con `api.pichanguinha.dev` y `auth.pichanguinha.dev` (`33/33` tests en verde).
+  - Última release estable en `main`: **`v0.9.2`**
+  - Ramas publicadas en GitHub: `feat/standings-groups-zones`, `feat/match-center-and-stats`, `feat/modal-ux-and-live-standings`, `fix/frontend-p2-quality-security`, `fix/live-standings-double-count`, `chore/api-football-csp-support`, `feat/relative-match-kickoff-labels`, `fix/live-match-events-refresh`, `feat/react-router-architecture`, `feat/auth-ui-integration`, `feat/favorites-integration`, `feat/recovery-and-2fa-ui`, `chore/custom-domain-csp`, `docs/environments-and-readme`
+- **Entornos en vivo:**
+  - Producción (`main`): `https://www.pichanguinha.dev` (`pichanguinha.dev` → `308`) conectado a `https://api.pichanguinha.dev` y `https://auth.pichanguinha.dev`
+- **Último hito:** Release **`v0.9.2`** actualizando `README.md`, `DEPLOY.md` y `docs/ENVIRONMENTS.md` con la estrategia completa de Local, Staging (`develop`) y Producción (`main`).
 
 ## Completado Recientemente
 
+- **`v0.9.2` — Documentación integral y entornos (`docs/environments-and-readme`):**
+  - Actualizados `README.md`, `DEPLOY.md` y creado `docs/ENVIRONMENTS.md` (`npm run lint`, `33/33` tests y `npm run build` ✅).
 - **`v0.9.1` — CSP para dominio propio (`chore/custom-domain-csp`):**
   - `vercel.json`: agregado `https://*.pichanguinha.dev` en `connect-src`.
 - **`v0.9.0` — Recuperación de contraseña y 2FA TOTP (`feat/recovery-and-2fa-ui`):**

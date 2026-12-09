@@ -2,6 +2,13 @@
 
 Todos los cambios relevantes del frontend se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto al backend.
 
+## [0.9.2] - 2026-12-08
+
+### Documentation
+- **Documentación integral del proyecto y estrategia de entornos (`docs/environments-and-readme`):**
+  - Actualizados `README.md` y [`DEPLOY.md`](./DEPLOY.md) con el dominio propio `www.pichanguinha.dev`, APIs (`api.pichanguinha.dev`, `auth.pichanguinha.dev`), Swagger UI, Cloudflare DNS (Solo DNS) y scopes `Production`/`Preview` en Vercel.
+  - Creado [`docs/ENVIRONMENTS.md`](./docs/ENVIRONMENTS.md) definiendo el aislamiento entre Local, Staging (`develop`) y Producción (`main`).
+
 ## [0.9.1] - 2026-12-08
 
 ### Changed
